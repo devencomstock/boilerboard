@@ -77,6 +77,7 @@ export function droppedItems(cat, scores) { return selectItems(cat, scores, 'pro
 
 /** Weighted course grade in percent, or null when there is nothing to grade yet. */
 export function courseGrade(scheme, scores, mode = 'cur', fill = 0) {
+  if (scheme.pooled) return pooledGrade(scheme, scores, mode, fill);
   let weightSum = 0; let sum = 0; let any = false;
   for (const cat of scheme.categories) {
     const w = Number(cat.weight) || 0;
@@ -88,6 +89,22 @@ export function courseGrade(scheme, scores, mode = 'cur', fill = 0) {
   }
   if (!any || !weightSum) return null;
   return sum / weightSum;
+}
+
+/**
+ * Points gradebook ("pooled"): the grade is total points earned ÷ total points possible
+ * across every graded item, the way a Brightspace "Points" gradebook works. Category
+ * weights are ignored; drops still apply per category; extra credit adds points only.
+ */
+function pooledGrade(scheme, scores, mode, fill) {
+  let num = 0; let den = 0; let any = false;
+  for (const cat of scheme.categories) {
+    const { used } = selectItems(cat, scores, mode, fill);
+    const bonus = cat.items.filter((i) => i.ec).map((item) => valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill)).filter((v) => v !== null);
+    num += used.reduce((a, g) => a + g.v, 0) + bonus.reduce((a, v) => a + v, 0);
+    if (!cat.ec) { den += used.reduce((a, g) => a + g.item.max, 0); if (used.length) any = true; }
+  }
+  return any && den ? (num / den) * 100 : null;
 }
 
 export function totalWeight(scheme) {
@@ -165,11 +182,28 @@ export function importScheme(bs, prev = null) {
   const catDefs = [...(bs?.categories || [])];
   const loose = items.filter((i) => !catDefs.some((c) => String(c.id) === String(i.categoryId)));
   const cats = catDefs.map((c) => ({ def: c, items: items.filter((i) => String(i.categoryId) === String(c.id)) }));
-  if (loose.length) {
-    // Brightspace allows grade items outside any category: each becomes its own row.
-    for (const i of loose) cats.push({ def: { id: 'item-' + i.id, name: i.name, weight: i.weight ?? null, maxPoints: i.max, drop: 0 }, items: [i] });
+  // Brightspace says which kind of gradebook this is ("Weighted" or "Points"); older cached
+  // data without that field falls back to "weighted if any category carries a weight".
+  const weighted = bs?.system ? bs.system === 'Weighted' : catDefs.some((c) => isNum(c.weight) && c.weight > 0);
+  if (loose.length && weighted) {
+    // Weighted gradebook: an item outside any category carries its own share of the final grade.
+    // A bonus item there is extra credit worth its weight.
+    for (const i of loose) cats.push({ def: { id: 'item-' + i.id, name: i.name, weight: i.weight ?? null, maxPoints: i.max, drop: 0, ec: !!i.bonus }, items: [{ ...i, bonus: false }] });
+  } else if (loose.length) {
+    // Points gradebook: uncategorized items are just more points. With no categories at all,
+    // group them by name prefix ("HW1…", "HW2…" → HW; "PA1…" → PA) so they are easy to weight later.
+    const groups = new Map();
+    for (const i of loose) {
+      const m = catDefs.length ? null : /^([A-Za-z]{2,})[\s_-]*\d/.exec(String(i.name || ''));
+      const key = m ? m[1].toUpperCase() : 'other';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(i);
+    }
+    const other = groups.get('other') || [];
+    for (const [key, list] of groups) if (key !== 'other' && list.length < 2) { other.push(...list); groups.delete(key); }
+    if (other.length) groups.set('other', other); else groups.delete('other');
+    for (const [key, list] of groups) cats.push({ def: { id: 'grp-' + key, name: key === 'other' ? 'Other items' : key, weight: null, drop: 0 }, items: list });
   }
-  const weighted = bs?.weighted ?? cats.some((c) => isNum(c.def.weight) && c.def.weight > 0);
   const points = (c) => c.items.filter((i) => !i.bonus).reduce((a, i) => a + (Number(i.max) || 0), 0) || Number(c.def.maxPoints) || 0;
   const totalPts = cats.reduce((a, c) => a + points(c), 0) || 1;
   // A weighted category with nothing in it yet (a Final that has not been created, say) still
@@ -181,9 +215,21 @@ export function importScheme(bs, prev = null) {
     weight: weighted ? round2(Number(c.def.weight) || 0) : round2((points(c) / totalPts) * 100),
     drop: Number(c.def.drop) || 0,
     mode: equalWeighted(c.items) ? 'percent' : 'points',
+    ...(c.def.ec ? { ec: true } : {}),
     items: c.items.map((i) => (i.placeholder ? { id: String(i.id), bs: null, name: i.name, max: 100 } : { id: 'bs-' + i.id, bs: String(i.id), name: i.name, max: Number(i.max) > 0 ? Number(i.max) : 100, ...(i.bonus ? { ec: true } : {}) })),
   }));
-  return { categories, scale: prev?.scale || DEFAULT_SCALE.map((r) => [...r]), removed: [], edited: false };
+  return { categories, scale: prev?.scale || DEFAULT_SCALE.map((r) => [...r]), removed: [], edited: false, ...(weighted ? {} : { pooled: true }) };
+}
+
+/** Move an item to another category of the same scheme (used by "Edit scheme"). */
+export function moveItem(scheme, itemId, toCategoryId) {
+  const from = scheme.categories.find((c) => c.items.some((i) => i.id === itemId));
+  const to = scheme.categories.find((c) => c.id === toCategoryId);
+  if (!from || !to || from === to) return false;
+  const item = from.items.find((i) => i.id === itemId);
+  from.items = from.items.filter((i) => i.id !== itemId);
+  to.items.push(item);
+  return true;
 }
 
 /**
