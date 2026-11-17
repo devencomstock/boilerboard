@@ -75,8 +75,7 @@ export function createHome(wrap, store) {
         h('div', { class: 'dd' }, String(date.getDate())),
         h('div', { class: 'dots' }, d.courses.map((c) => {
           const course = model.courseById.get(c.courseId) || PERSONAL;
-          const col = course.personal ? '#8B8780' : course.color;
-          return h('i', { class: c.allDone ? 'd' : '', style: { background: col, color: col }, title: `${course.nick}: ${c.titles.join(', ')}${c.allDone ? ' (done)' : ''}` });
+          return h('i', { class: c.allDone ? 'd' : '', style: { background: course.personal ? '#8B8780' : course.color }, title: `${course.nick}: ${c.titles.join(', ')}${c.allDone ? ' (done)' : ''}` });
         })),
         h('div', { class: 'load' }, h('b', { style: { width: `${Math.round(d.load * 100)}%` } })));
     }));

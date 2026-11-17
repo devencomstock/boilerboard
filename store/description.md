@@ -21,10 +21,12 @@ for an account, or pop anything up.
 
 WHAT YOU GET
 
-• A new homepage: this week at a glance, your courses, and the latest announcements
+• A new homepage: this week (or any other week) at a glance, exam countdowns, your
+  courses, and the latest announcements
 • A task sidebar on every Brightspace page, and in Chrome's side panel on any other site
 • Assignments, quizzes, exams, discussions and calendar events from Brightspace, plus
-  Gradescope assignments and your own manual tasks, sorted into Overdue / Today /
+  Gradescope assignments and your own tasks (one-off or repeating weekly) and exam
+  dates, sorted into Overdue / Today /
   Tomorrow / This week / Later
 • Automatic check-off when a submission is detected; late-submission windows are shown
   and do not count as missed
@@ -33,7 +35,9 @@ WHAT YOU GET
   in the next 48 hours
 • Rename and recolor courses, reorder and hide them, add quick links
 • A Grades page with a grade predictor: enter scores your professor has not posted yet
-  (or posted as 0), try what-if scores, and see what you need for an A. Grades are shown
+  (or posted as 0), try what-if scores, and see what you need for an A, overall or on
+  one exam. Set the weights from your syllabus yourself when the gradebook does not
+  match it. Grades are shown
   only on that page, never on the homepage, sidebar or notifications
 • Keeps your Brightspace session from timing out while a tab is open
 • Export unfinished deadlines to your phone calendar (.ics)

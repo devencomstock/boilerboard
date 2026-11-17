@@ -40,7 +40,7 @@ reload any open Brightspace tabs.
 | Feature | Where | Notes |
 | --- | --- | --- |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
-| Week strip | Homepage | One dot per course with something due that day (a hollow ring once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
+| Week strip | Homepage | One dot per course with something due that day (faded once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
 | Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). |
 | Course cards | Homepage | Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
@@ -128,6 +128,12 @@ Those raw captures are view-only: they are never exported and never leave your d
    **Load unpacked**, and choose the `extension` folder (or the unzipped package folder).
 
 Their data stays on their own computer; nothing is shared between you.
+
+It works for any student with a `purdue.brightspace.com` login: courses, the homepage
+and the API versions are discovered at runtime, nothing is tied to one account. It has
+only been tested on one student account so far, it does not work on other schools'
+Brightspace sites, and instructor accounts are untested. To update, they replace the
+folder with a newer copy and press the reload arrow on the BoilerBoard card.
 
 ## Publish to the Chrome Web Store (Unlisted)
 
