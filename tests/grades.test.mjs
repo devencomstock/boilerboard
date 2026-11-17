@@ -275,3 +275,15 @@ test('categories can be reordered and inserted anywhere', () => {
   assert.deepEqual(scheme.categories.map((c) => c.name), ['B', 'New category', 'A']);
   assert.equal(scheme.categories[1].items.length, 1);
 });
+
+test('curve: percentage points added to the grade, clamped, never applied to nothing', () => {
+  assert.equal(G.curved(88, 3), 91);
+  assert.equal(G.curved(88, -2.5), 85.5);
+  assert.equal(G.curved(null, 3), null);
+  assert.equal(G.curved(88, undefined), 88);
+  assert.equal(G.cleanCurve('abc'), 0); assert.equal(G.cleanCurve(NaN), 0);
+  assert.equal(G.cleanCurve(500), G.CURVE_MAX); assert.equal(G.cleanCurve(-500), G.CURVE_MIN);
+  // a +3 curve means an A (93) only needs an uncurved 90
+  const { scheme, scores } = make([['Work', 60, 0, [80]], ['Final', 40, 0, [null]]]);
+  near(G.solveItemNeeded(scheme, scores, 'c1i0', 86 - 3).points, 87.5);
+});

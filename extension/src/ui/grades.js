@@ -41,11 +41,12 @@ export function createGrades({ view, layer, wrap, store, back }) {
           h('span', { class: 'bar', style: { background: c.color } }),
           h('div', { style: { minWidth: '0' } }, h('div', { class: 'cname', style: { color: c.color } }, c.nick), h('div', { class: 'cfull' }, c.title)),
           h('span', { class: `bsv num ${low ? 'low' : ''}`, title: low ? 'Far below your real grade: the gradebook has zeros or missing scores' : '' }, G.fmtPct(s.bs)),
-          h('span', { class: 'gv num' }, G.fmtPct(s.real), s.real !== null ? letterChip(s.real, d.scheme.scale) : null),
+          h('span', { class: 'gv num' }, G.fmtPct(G.curved(s.real, d.curve)), s.real !== null ? letterChip(G.curved(s.real, d.curve), d.scheme.scale) : null),
           h('div', { class: 'badges' },
             !d.hasData ? h('span', { class: 'badge' }, 'No grade items yet') : null,
             st.mine ? h('span', { class: 'badge self' }, `${st.mine} entered by you`) : null,
             st.zeros ? h('span', { class: 'badge zero' }, `${st.zeros} posted as 0`) : null,
+            d.curve ? h('span', { class: 'badge self', title: 'A curve you entered in the predictor is included in “Your real grade”' }, `${d.curve > 0 ? '+' : ''}${show(d.curve)}% curve`) : null,
             d.hasData && !st.mine && !st.zeros ? h('span', { class: 'badge' }, 'Up to date') : null),
           h('button', { class: 'btn', onclick: () => openCourse(c.id) }, 'Open'));
       }),
@@ -75,7 +76,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
     if (!course) return closeModal();
     const cid = modal.courseId;
     const d = store.gradeData(cid);
-    const { scheme, scores } = d; let { target, mode } = d;
+    const { scheme, scores, curve } = d; let { target, mode } = d;
     const root = wrap.getRootNode();
     const focusKey = modal.el.contains(root.activeElement) ? root.activeElement?.dataset?.fk : null;
     const scrollTop = modal.el.scrollTop;
@@ -89,10 +90,11 @@ export function createGrades({ view, layer, wrap, store, back }) {
     const targets = h('div', { class: 'targets' }); const need = h('div', { class: 'need' });
     const avgEls = new Map();
     const needOpen = G.openItems(work, scores);
+    const curveNote = curve ? h('span', { style: { color: 'var(--accent)', marginLeft: '6px', textTransform: 'none', letterSpacing: '0' } }, `incl. ${curve > 0 ? '+' : ''}${show(curve)}% curve`) : null;
     const pctWith = (el, pct) => { fill(el, G.fmtPct(pct, 2), pct !== null ? h('small', null, G.letter(pct, work.scale)) : null); };
     function updateSummary() {
       const s = G.summary(work, scores);
-      pctWith(vBs, s.bs); pctWith(vReal, s.real); pctWith(vProj, s.projected);
+      pctWith(vBs, s.bs); pctWith(vReal, G.curved(s.real, curve)); pctWith(vProj, G.curved(s.projected, curve));
       for (const [catId, el] of avgEls) { const cat = work.categories.find((c) => c.id === catId); el.textContent = G.fmtPct(cat ? G.categoryAverage(cat, scores, 'proj') : null); }
       const isPreset = G.TARGETS.some(([, v]) => v === target);
       fill(targets, 
@@ -104,7 +106,8 @@ export function createGrades({ view, layer, wrap, store, back }) {
       clear(need);
       const one = modal.needItem ? G.openItems(work, scores).find((o) => o.item.id === modal.needItem) : null;
       if (one) { // "what do I need on this one exam?"
-        const q = G.solveItemNeeded(work, scores, one.item.id, target);
+        const q = G.solveItemNeeded(work, scores, one.item.id, target - curve); // the curve covers part of the gap
+        if (q.best != null) q.best += curve;
         const nm = h('b', null, one.item.name);
         const pts = (p) => h('b', { class: 'num' }, `${show(p)} / ${show(q.max)}`);
         if (q.state === 'need') need.append('You need ', pts(q.points), ` (${q.x.toFixed(1)}%) on `, nm, ` for ${art} `, h('b', null, L), '.');
@@ -115,7 +118,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
         need.append(h('div', { style: { fontSize: '11.5px', color: 'var(--dim)', marginTop: '4px' } }, 'Counts your graded work and what-ifs. Other items without a score are left out until you give them a what-if.'));
         return;
       }
-      const r = G.solveNeeded(work, scores, target);
+      const r = G.solveNeeded(work, scores, target - curve);
       if (r.state === 'need') need.append('You need an average of ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '.');
       else if (r.state === 'extra') need.append('You would need ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '. ', h('span', { class: 'bad' }, 'Needs extra credit.'));
       else if (r.state === 'locked') need.append(h('span', { class: 'good' }, `${L} locked in`), ", even with zeros on what's left.");
@@ -212,8 +215,8 @@ export function createGrades({ view, layer, wrap, store, back }) {
       h('div', { class: 'm-body' },
         h('div', { class: 'summary' },
           h('div', { class: 'sbox bsbox', title: d.bs.final ? `Brightspace's own final grade: ${G.fmtPct(d.bs.final.den ? (d.bs.final.num / d.bs.final.den) * 100 : null, 2)}` : 'What the gradebook adds up to right now, zeros included' }, h('div', { class: 'l' }, 'Brightspace shows'), vBs),
-          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Your real grade'), vReal),
-          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Projected (what-ifs)'), vProj),
+          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Your real grade', curveNote), vReal),
+          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Projected (what-ifs)', curveNote?.cloneNode(true)), vProj),
           h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'What do I need?'), targets,
             h('label', { class: 'mini', style: { margin: '8px 0 2px', whiteSpace: 'normal' } }, 'On',
               h('select', { style: { maxWidth: '100%', minWidth: '0', flex: '1' }, 'aria-label': 'Which item to solve for', dataset: { fk: 'needItem' },
@@ -227,6 +230,9 @@ export function createGrades({ view, layer, wrap, store, back }) {
           h('span', { class: 'help' }, mode === 'me'
             ? 'Fill in scores your professor hasn’t posted (or posted as 0). The official grade replaces yours as soon as it shows up.'
             : 'Try hypothetical scores on items with no score yet. These only change “Projected”, never your real grade.'),
+          h('label', { class: 'mini', title: 'If your professor announced a curve, enter it here: percentage points added to your course grade (use a minus sign for a downward curve). It is included in “Your real grade”, “Projected” and “What do I need?”, never in “Brightspace shows”. Leave it at 0 if there is no curve.' }, 'Curve +',
+            h('input', { value: show(curve), inputmode: 'decimal', 'aria-label': 'Curve in percentage points', dataset: { fk: 'curve' },
+              onchange: (e) => store.setGradePref(cid, { curve: G.cleanCurve(num(e.target.value)) }) }), '%'),
           h('button', { class: `btn sm ${modal.editing ? 'gold' : ''}`, onclick: () => { modal.editing = !modal.editing; renderModal(); } }, icon('pencil', 13), modal.editing ? 'Done editing' : 'Edit scheme')),
         cats,
         h('div', { class: 'm-foot' },

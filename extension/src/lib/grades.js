@@ -344,6 +344,15 @@ export function gradeNotice(courseName, posted, replaced) {
   return `${courseName}: professor posted ${n} grade${n === 1 ? '' : 's'}, ${replaced} of your entr${replaced === 1 ? 'y' : 'ies'} replaced.`;
 }
 
+/**
+ * A curve the student was told about: percentage points added to the course grade
+ * (+3 turns an 88% into a 91%). Applies to "your real grade", "projected" and the target
+ * solvers, never to what Brightspace shows.
+ */
+export const CURVE_MIN = -20; export const CURVE_MAX = 40;
+export function cleanCurve(v) { return isNum(v) ? Math.max(CURVE_MIN, Math.min(CURVE_MAX, round2(v))) : 0; }
+export function curved(pct, curve) { return isNum(pct) ? pct + cleanCurve(curve) : null; }
+
 export function round2(n) { return Math.round(n * 100) / 100; }
 export function fmtPct(n, digits = 1) { return isNum(n) ? `${n.toFixed(digits)}%` : '—'; }
 export { uid as newId };
