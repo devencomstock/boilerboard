@@ -82,6 +82,8 @@ download; the file is part of the extension.
   one you were assigned (pencil on the exam). Add your seat there too.
 - An exam already on Brightspace's calendar, or one you added by hand at the same time,
   is not duplicated.
+- Hover the **Exams** heading on the homepage to see which schedule is bundled, how many of
+  your sections were read and how many exams matched.
 - **Final exams are not in this schedule** (it is the evening/midterm schedule), and
   dates can change after the file was made. Settings → Features shows which semester and
   date the bundled schedule is from, and has a switch to turn it off.
@@ -227,6 +229,7 @@ extension/                 the unpacked extension (load this folder)
     ui/                    homepage, sidebar, grades view, navbar tools, shared CSS
     pages/                 side panel and settings pages
 docs/mockup.html           approved design reference
+docs/theme-mockups.html    proposed Light and Minimal themes (static, not shipped)
 dev/preview.html           development preview (not shipped)
 scripts/                   check-secrets, vendor, make-icons, package, dev-server
 store/                     Chrome Web Store listing material

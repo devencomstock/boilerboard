@@ -163,8 +163,10 @@ export function buildModel({ cache, user, now, schedule = EXAM_SCHEDULE }) {
     for (const [id, due] of occ) merged.push({ id, source: 'M', type: m.exam === true ? 'exam' : 'manual', courseId, title: cleanLabel(m.title, 140), due, lateUntil: null, url: null, submitted: false, basePrio: m.prio, ...(occ.length > 1 ? { repeats: m.rep } : {}) });
   }
   // ---- exams from the bundled evening exam schedule, matched by my sections' registration numbers
-  if (user.settings?.examSchedule !== false) {
+  const examInfo = { on: user.settings?.examSchedule !== false, label: schedule?.label || null, asOf: schedule?.asOf || null, sections: (bs.sections || []).length, found: 0, synced: Array.isArray(bs.sections) };
+  if (examInfo.on) {
     const found = scheduleExams((bs.courses || []).filter((c) => visible.has(String(c.id))), bs.sections || [], schedule);
+    examInfo.found = found.length;
     const total = new Map(); const nth = new Map();
     for (const x of found) total.set(x.courseId, (total.get(x.courseId) || 0) + 1);
     for (const x of found) {
@@ -204,7 +206,7 @@ export function buildModel({ cache, user, now, schedule = EXAM_SCHEDULE }) {
 
   const src = (c) => ({ lastSuccess: c.lastSuccess || null, staleSince: c.staleSince || null, needsLogin: !!c.needsLogin, error: c.error || null, mode: c.fetchMode || null });
   return {
-    firstName: bs.user?.firstName || '', courses, hiddenCourses, allCourses: all, courseById, tasks, announcements,
+    firstName: bs.user?.firstName || '', courses, hiddenCourses, allCourses: all, courseById, tasks, announcements, examInfo,
     gsCourses, sources: { bs: src(bs), gs: src(gs) }, grades: bs.grades || {},
   };
 }

@@ -101,6 +101,13 @@ export function createHome(wrap, store) {
           t.source === 'M' ? h('button', { class: 'icon-btn sm', title: 'Remove this exam date', 'aria-label': `Remove ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('x', 13)) : null));
     }));
   }
+  /** Tooltip on the Exams heading: where automatic exams come from, and whether matching had what it needs. */
+  function examStatus(info, demo) {
+    if (!info || !info.on) return 'Automatic exams from Purdue’s exam schedule are off (Settings → Features).';
+    if (demo) return `Exams from Purdue’s ${info.label} evening exam schedule are not matched in demo mode.`;
+    const secs = info.synced ? `${info.sections} of your sections found` : 'your sections have not been read yet (press Refresh)';
+    return `Evening exams from Purdue’s ${info.label} schedule (as of ${info.asOf}): ${secs}, ${info.found} exam${info.found === 1 ? '' : 's'} matched.`;
+  }
   /** New exam (task = null), or location + seat for an existing one. */
   function openExamForm(anchor, task = null) {
     closeEditor();
@@ -271,7 +278,7 @@ export function createHome(wrap, store) {
         h('button', { class: 'btn sm', onclick: () => store.setUi({ view: 'grades' }) }, 'Open Grades'))),
       weekTitle(now),
       week(model, now),
-      h('div', { class: 'section-title' }, h('h2', null, 'Exams'),
+      h('div', { class: 'section-title' }, h('h2', { title: examStatus(model.examInfo, demo) }, 'Exams'),
         h('span', { class: 'hint' }, h('button', { onclick: (e) => { e.stopPropagation(); openExamForm(e.currentTarget); } }, '+ add an exam date'))),
       exams(model, now),
       h('div', { class: 'section-title' }, h('h2', null, 'Courses'),

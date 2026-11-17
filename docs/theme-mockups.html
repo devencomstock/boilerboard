@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoilerBoard theme mockups</title>
+<!-- Design mockup only: static, fake data, not shipped with the extension. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  /* ---------------- themes ---------------- */
+  .screen {
+    --font: Inter, system-ui, sans-serif; --num: "Space Grotesk", Inter, sans-serif;
+    --r: 14px; --band: 5px; --card-border: 1px solid var(--border); --shadow: none;
+  }
+  .screen[data-theme="dark"] {
+    --bg: #0B0B0C; --surface: #141416; --surface2: #1B1B1E; --surface3: #232327;
+    --border: #2A2A2F; --border2: #36363C; --text: #F3F1EB; --muted: #A19D94; --dim: #77736B;
+    --accent: #CFB991; --accent-hi: #DAAA00; --on-accent: #141108; --nav: #000; --nav-text: #F3F1EB;
+    --danger: #F0654F; --ok: #4CC38A;
+  }
+  .screen[data-theme="light"] {
+    --bg: #F6F4EF; --surface: #FFFFFF; --surface2: #F1EEE7; --surface3: #E9E5DC;
+    --border: #E3DED3; --border2: #D3CCBE; --text: #1C1A16; --muted: #6B665C; --dim: #9A948A;
+    --accent: #8A6A00; --accent-hi: #DAAA00; --on-accent: #1C1A16; --nav: #FFFFFF; --nav-text: #1C1A16;
+    --danger: #C9412C; --ok: #23915C;
+    --shadow: 0 1px 2px rgba(28, 26, 22, .05), 0 4px 14px rgba(28, 26, 22, .05);
+  }
+  .screen[data-theme="minimal"] {
+    --bg: #101011; --surface: #101011; --surface2: #18181A; --surface3: #222225;
+    --border: #232326; --border2: #2E2E32; --text: #ECECEA; --muted: #8F8F8B; --dim: #616160;
+    --accent: #ECECEA; --accent-hi: #ECECEA; --on-accent: #101011; --nav: #101011; --nav-text: #ECECEA;
+    --danger: #E5735F; --ok: #ECECEA;
+    --r: 6px; --band: 0px; --card-border: 1px solid var(--border);
+    --num: Inter, system-ui, sans-serif;
+  }
+
+  /* ---------------- page chrome (not part of the design) ---------------- */
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #2B2B2E; font-family: Inter, system-ui, sans-serif; color: #EEE; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 20px; background: #1E1E21; border-bottom: 1px solid #333; }
+  .bar h1 { font-size: 15px; font-weight: 600; margin: 0 12px 0 0; }
+  .bar button { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid #444; background: #2A2A2E; color: #DDD; cursor: pointer; }
+  .bar button.on { background: #DAAA00; border-color: #DAAA00; color: #111; font-weight: 600; }
+  .bar .note { font-size: 12px; color: #999; margin-left: auto; }
+  .stage { padding: 24px 20px 60px; display: grid; gap: 28px; }
+  .stage.compare { grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)); }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #AAA; margin: 0 0 8px 2px; }
+  .label b { color: #FFF; letter-spacing: .04em; text-transform: none; font-size: 14px; margin-right: 8px; }
+
+  /* ---------------- the mock screen ---------------- */
+  .screen { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.45; border-radius: 12px; overflow: hidden; border: 1px solid #3A3A3E; }
+  .screen * { box-sizing: border-box; }
+  .nav { height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--nav); color: var(--nav-text); border-bottom: 1px solid var(--border); font-size: 13px; }
+  .nav .logo { font-weight: 600; letter-spacing: .01em; }
+  .nav .sp { flex: 1; }
+  .nav .pill { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+  .toggle { width: 30px; height: 17px; border-radius: 999px; background: var(--accent-hi); position: relative; }
+  .toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--on-accent); }
+  .wrap { display: grid; grid-template-columns: 1fr 268px; min-height: 640px; }
+  main { padding: 22px 24px 28px; min-width: 0; }
+  aside { border-left: 1px solid var(--border); background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  [data-theme="minimal"] aside { background: var(--bg); }
+
+  h2.hello { font-family: var(--num); font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  [data-theme="minimal"] h2.hello { font-size: 22px; font-weight: 500; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .sub b { color: var(--accent-hi); font-weight: 600; }
+  [data-theme="light"] .sub b { color: var(--accent); }
+  [data-theme="minimal"] .sub b { color: var(--text); font-weight: 500; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); font-size: 12.5px; font-weight: 500; color: var(--text); }
+  .btn.gold { background: var(--accent-hi); border-color: var(--accent-hi); color: var(--on-accent); }
+  [data-theme="minimal"] .btn { border-radius: 6px; background: transparent; }
+  [data-theme="minimal"] .btn.gold { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+  .st { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 10px; }
+  .st h3 { margin: 0; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+  .st span { font-size: 11.5px; color: var(--dim); }
+  [data-theme="minimal"] .st h3 { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--text); }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+  .day { background: var(--surface); border: var(--card-border); border-radius: 12px; padding: 9px 10px 10px; min-height: 82px; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+  .day.today { border-color: var(--accent-hi); }
+  .day .dn { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .day.today .dn { color: var(--accent-hi); }
+  [data-theme="light"] .day.today .dn { color: var(--accent); }
+  .day .dd { font-family: var(--num); font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .dots { display: flex; gap: 4px; margin-top: auto; padding-top: 6px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; }
+  .dots i.d { opacity: .28; }
+  .load { height: 4px; border-radius: 4px; background: var(--surface3); margin-top: 6px; overflow: hidden; }
+  .load b { display: block; height: 100%; background: var(--accent-hi); border-radius: 4px; }
+  [data-theme="minimal"] .day { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 8px 2px; min-height: 70px; }
+  [data-theme="minimal"] .day.today { border-top: 2px solid var(--text); }
+  [data-theme="minimal"] .day.today .dn { color: var(--text); }
+  [data-theme="minimal"] .day .dd { font-weight: 500; font-size: 18px; }
+  [data-theme="minimal"] .load { display: none; }
+  [data-theme="minimal"] .dots i { width: 5px; height: 5px; background: var(--muted) !important; }
+  [data-theme="minimal"] .dots i.d { opacity: .3; }
+
+  .exams { display: flex; gap: 9px; flex-wrap: wrap; }
+  .exam { flex: 1 1 180px; max-width: 250px; display: flex; gap: 10px; background: var(--surface); border: var(--card-border); border-radius: 12px; padding: 10px 12px 10px 0; box-shadow: var(--shadow); overflow: hidden; }
+  .exam .bar2 { width: 4px; border-radius: 0 4px 4px 0; }
+  .exam .cd { font-family: var(--num); font-size: 16px; font-weight: 600; }
+  .exam.soon .cd { color: var(--accent-hi); }
+  [data-theme="light"] .exam.soon .cd { color: var(--accent); }
+  .exam .t { font-size: 12px; margin-top: 2px; }
+  .exam .w { font-size: 11px; color: var(--dim); margin-top: 1px; }
+  [data-theme="minimal"] .exam { border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 2px 0 2px 12px; background: transparent; }
+  [data-theme="minimal"] .exam .bar2 { display: none; }
+  [data-theme="minimal"] .exam .cd { font-weight: 500; font-size: 15px; }
+  [data-theme="minimal"] .exam.soon .cd { color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+  .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .card { background: var(--surface); border: var(--card-border); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
+  .card .band { height: var(--band); }
+  .card .body { padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; }
+  .card .nick { font-family: var(--num); font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .card .full { font-size: 11.5px; color: var(--muted); margin-top: -6px; }
+  .card .nx { font-size: 11.5px; color: var(--muted); }
+  .card .nx b { display: block; color: var(--text); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  .due { color: var(--accent-hi); font-weight: 600; }
+  [data-theme="light"] .due { color: var(--accent); }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--surface2); }
+  .chip.g { color: var(--accent-hi); border-color: var(--accent-hi); background: transparent; }
+  [data-theme="light"] .chip.g { color: var(--accent); border-color: var(--accent); }
+  .cdot { width: 8px; height: 8px; border-radius: 50%; display: none; }
+  [data-theme="minimal"] .card { border-radius: 6px; }
+  [data-theme="minimal"] .card .nick { color: var(--text) !important; font-weight: 500; font-size: 15px; }
+  [data-theme="minimal"] .cdot { display: inline-block; }
+  [data-theme="minimal"] .chip { background: transparent; border-radius: 4px; }
+  [data-theme="minimal"] .chip.g { color: var(--text); border-color: var(--border2); }
+  [data-theme="minimal"] .due { color: var(--text); font-weight: 500; }
+
+  /* sidebar */
+  .sbh { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .sbh .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-hi); color: var(--on-accent); display: grid; place-items: center; font-family: var(--num); font-size: 13px; }
+  .streak { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+  .streak .n { font-family: var(--num); font-size: 19px; font-weight: 600; color: var(--accent-hi); }
+  [data-theme="light"] .streak .n { color: var(--accent); }
+  .streak .t { font-size: 11.5px; color: var(--muted); }
+  .rings { display: flex; align-items: center; gap: 12px; }
+  .rings svg { flex: none; }
+  .rings .lg { font-size: 11.5px; color: var(--muted); display: grid; gap: 3px; }
+  .rings .lg b { color: var(--text); font-weight: 600; }
+  .prog { display: none; }
+  [data-theme="minimal"] .sbh .mark { background: transparent; border: 1px solid var(--text); color: var(--text); }
+  [data-theme="minimal"] .streak { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0 0 12px; }
+  [data-theme="minimal"] .streak .n { color: var(--text); font-weight: 500; font-size: 15px; }
+  [data-theme="minimal"] .streak .fl { display: none; }
+  [data-theme="minimal"] .rings { display: none; }
+  [data-theme="minimal"] .prog { display: block; font-size: 11.5px; color: var(--muted); }
+  [data-theme="minimal"] .prog .ln { height: 2px; background: var(--surface3); margin-top: 6px; }
+  [data-theme="minimal"] .prog .ln b { display: block; height: 100%; width: 42%; background: var(--text); }
+  .bucket { font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  .bucket.red { color: var(--danger); }
+  [data-theme="minimal"] .bucket { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: var(--dim); }
+  .task { display: grid; grid-template-columns: 16px 1fr auto; gap: 9px; align-items: start; padding: 8px 9px; border-radius: 10px; background: var(--surface2); border-left: 3px solid var(--cc); }
+  .task .ck { width: 15px; height: 15px; border-radius: 5px; border: 1.5px solid var(--border2); margin-top: 1px; }
+  .task.done .ck { background: var(--ok); border-color: var(--ok); }
+  .task.done .tt { text-decoration: line-through; color: var(--dim); }
+  .task .tt { font-size: 12.5px; font-weight: 500; }
+  .task > div { min-width: 0; }
+  .task .tm { font-size: 10.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task .du { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .task .du.r { color: var(--danger); font-weight: 600; }
+  .tag { font-size: 9.5px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border2); margin-left: 5px; letter-spacing: .04em; }
+  [data-theme="light"] .task { background: var(--surface2); }
+  [data-theme="minimal"] .task { background: transparent; border-left: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 8px 0; }
+  [data-theme="minimal"] .task .ck { border-radius: 50%; }
+  [data-theme="minimal"] .task.done .ck { background: var(--muted); border-color: var(--muted); }
+  [data-theme="minimal"] .tag { display: none; }
+  [data-theme="minimal"] .task .du.r { font-weight: 500; }
+
+  .notes { max-width: 900px; color: #CCC; font-size: 13.5px; line-height: 1.6; }
+  .notes h2 { font-size: 15px; color: #FFF; margin: 0 0 6px; }
+  .notes ul { margin: 6px 0 0; padding-left: 18px; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } aside { border-left: 0; border-top: 1px solid var(--border); } .week { grid-template-columns: repeat(4, 1fr); } .stage.compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>BoilerBoard · theme mockups</h1>
+  <button data-show="dark">Current (dark)</button>
+  <button data-show="light" class="on">Light</button>
+  <button data-show="minimal">Minimal</button>
+  <button data-show="all">Side by side</button>
+  <span class="note">Static mockup with fake data. Nothing here is clickable.</span>
+</div>
+<div class="stage" id="stage"></div>
+
+<template id="screen">
+  <section>
+    <div class="label"></div>
+    <div class="screen">
+      <div class="nav"><span class="logo">D2L · Brightspace</span><span class="sp"></span><span class="pill">Session kept alive</span><span class="pill">Grades</span><span style="font-size:12px">BoilerBoard</span><span class="toggle"></span></div>
+      <div class="wrap">
+        <main>
+          <div class="head">
+            <div><h2 class="hello">Good evening, Alex</h2><div class="sub">Tuesday, November 17 · <b>3 due in the next 48 hours</b></div></div>
+            <div style="display:flex;gap:7px"><span class="btn">Refresh</span><span class="btn gold">Export to phone</span></div>
+          </div>
+          <div class="st"><h3>This week</h3><span>Click a day to filter your task list</span></div>
+          <div class="week">
+            <div class="day"><div class="dn">Mon</div><div class="dd">16</div><div class="dots"><i class="d" style="background:#DAAA00"></i><i class="d" style="background:#5B8DEF"></i></div><div class="load"><b style="width:0%"></b></div></div>
+            <div class="day today"><div class="dn">Tue · today</div><div class="dd">17</div><div class="dots"><i style="background:#E5735F"></i></div><div class="load"><b style="width:35%"></b></div></div>
+            <div class="day"><div class="dn">Wed</div><div class="dd">18</div><div class="dots"><i style="background:#DAAA00"></i><i style="background:#4CC38A"></i></div><div class="load"><b style="width:70%"></b></div></div>
+            <div class="day"><div class="dn">Thu</div><div class="dd">19</div><div class="dots"><i style="background:#5B8DEF"></i><i style="background:#B9A6F5"></i><i style="background:#E5735F"></i></div><div class="load"><b style="width:100%"></b></div></div>
+            <div class="day"><div class="dn">Fri</div><div class="dd">20</div><div class="dots"><i style="background:#DAAA00"></i></div><div class="load"><b style="width:30%"></b></div></div>
+            <div class="day"><div class="dn">Sat</div><div class="dd">21</div><div class="dots"></div><div class="load"><b style="width:0%"></b></div></div>
+            <div class="day"><div class="dn">Sun</div><div class="dd">22</div><div class="dots"><i style="background:#4CC38A"></i></div><div class="load"><b style="width:30%"></b></div></div>
+          </div>
+          <div class="st"><h3>Exams</h3><span>+ add an exam date</span></div>
+          <div class="exams">
+            <div class="exam soon"><div class="bar2" style="background:#5B8DEF"></div><div><div class="cd">Tomorrow</div><div class="t">CS 25100 · Midterm 2</div><div class="w">Wed Nov 18 · 8:00 PM · ELLT 116 · Seat K14</div></div></div>
+            <div class="exam"><div class="bar2" style="background:#DAAA00"></div><div><div class="cd">in 6 days</div><div class="t">MA 26500 · Evening exam 3 of 3</div><div class="w">Mon Nov 23 · 6:30 PM · UC 114</div></div></div>
+          </div>
+          <div class="st"><h3>Courses</h3><span>Drag the handle to reorder</span></div>
+          <div class="courses">
+            <div class="card"><div class="band" style="background:#DAAA00"></div><div class="body"><div class="nick" style="color:#DAAA00"><span class="cdot" style="background:#DAAA00"></span>MA 26500</div><div class="full">Linear Algebra</div><div class="nx">Next up · <span class="due">Fri 11:59 PM</span><b>Homework 12</b></div><div class="chips"><span class="chip g">Grades</span><span class="chip">Gradescope</span></div></div></div>
+            <div class="card"><div class="band" style="background:#5B8DEF"></div><div class="body"><div class="nick" style="color:#5B8DEF"><span class="cdot" style="background:#5B8DEF"></span>CS 25100</div><div class="full">Data Structures</div><div class="nx">Next up · <span class="due">Thu 9:00 PM</span><b>Project 4 milestone</b></div><div class="chips"><span class="chip g">Grades</span><span class="chip">Piazza</span></div></div></div>
+            <div class="card"><div class="band" style="background:#E5735F"></div><div class="body"><div class="nick" style="color:#E5735F"><span class="cdot" style="background:#E5735F"></span>PHYS 27200</div><div class="full">Electric and Magnetic Interactions</div><div class="nx">Next up · <span class="due">Today 5:00 PM</span><b>Lab 9 report</b></div><div class="chips"><span class="chip g">Grades</span><span class="chip">Lab manual</span></div></div></div>
+            <div class="card"><div class="band" style="background:#4CC38A"></div><div class="body"><div class="nick" style="color:#4CC38A"><span class="cdot" style="background:#4CC38A"></span>COM 21700</div><div class="full">Science Writing and Presentation</div><div class="nx">Next up · <span class="due">Wed 11:59 PM</span><b>Speech outline</b></div><div class="chips"><span class="chip g">Grades</span></div></div></div>
+          </div>
+        </main>
+        <aside>
+          <div class="sbh"><span class="mark">B</span>BoilerBoard</div>
+          <div class="streak"><span class="fl" style="font-size:20px">🔥</span><div><div class="n">13 days</div><div class="t">without missing a deadline</div></div></div>
+          <div class="rings">
+            <svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="33" fill="none" stroke="var(--accent-hi)" stroke-opacity=".18" stroke-width="7"/><circle cx="39" cy="39" r="33" fill="none" stroke="var(--accent-hi)" stroke-width="7" stroke-dasharray="207" stroke-dashoffset="120" transform="rotate(-90 39 39)" stroke-linecap="round"/><text x="39" y="44" text-anchor="middle" font-family="Space Grotesk, Inter" font-size="16" font-weight="600" fill="var(--text)">42%</text></svg>
+            <div class="lg"><div>This week</div><div><b>5</b> of 12 done</div><div>95% on time</div></div>
+          </div>
+          <div class="prog">5 of 12 done this week · 95% on time<div class="ln"><b></b></div></div>
+          <div class="bucket red">Overdue · 1</div>
+          <div class="task" style="--cc:#E5735F"><span class="ck"></span><div><div class="tt">Pre-lab 11</div><div class="tm">PHYS 27200<span class="tag">BRIGHTSPACE</span></div></div><span class="du r">Yesterday</span></div>
+          <div class="bucket">Today · 2</div>
+          <div class="task" style="--cc:#E5735F"><span class="ck"></span><div><div class="tt">Lab 9 report</div><div class="tm">PHYS 27200<span class="tag">GRADESCOPE</span></div></div><span class="du">5:00 PM</span></div>
+          <div class="task done" style="--cc:#DAAA00"><span class="ck"></span><div><div class="tt">Quiz 7</div><div class="tm">MA 26500<span class="tag">BRIGHTSPACE</span></div></div><span class="du">2:00 PM</span></div>
+          <div class="bucket">Tomorrow · 2</div>
+          <div class="task" style="--cc:#5B8DEF"><span class="ck"></span><div><div class="tt">Midterm 2</div><div class="tm">CS 25100<span class="tag">EXAM SCHEDULE</span></div></div><span class="du">8:00 PM</span></div>
+          <div class="task" style="--cc:#4CC38A"><span class="ck"></span><div><div class="tt">Speech outline</div><div class="tm">COM 21700<span class="tag">BRIGHTSPACE</span></div></div><span class="du">11:59 PM</span></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</template>
+
+<div class="stage" style="padding-top:0">
+  <div class="notes">
+    <h2>What changes in each theme</h2>
+    <ul>
+      <li><b>Light:</b> the same layout on warm off-white with white cards and soft shadows. Old Gold stays for fills (switch, buttons, progress), with a darker gold for text so it stays readable. Course colors unchanged. Brightspace's navbar would go light too.</li>
+      <li><b>Minimal:</b> monochrome. No colored bands, card fills or rings: course colors shrink to a small dot next to the name, the week strip becomes a simple row of dates, the progress rings become one thin line, tasks become a plain list with hairline dividers, and gold is used nowhere. Same features, less to look at. A light version of Minimal is easy to add the same way.</li>
+      <li>In Settings these would sit next to the four accent colors as a separate "Style" choice (Dark · Light · Minimal), so any accent can be combined with Dark or Light.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  const NAMES = { dark: 'Current (dark)', light: 'Light', minimal: 'Minimal' };
+  const stage = document.getElementById('stage');
+  const tpl = document.getElementById('screen');
+  function render(which) {
+    stage.innerHTML = '';
+    const list = which === 'all' ? ['dark', 'light', 'minimal'] : [which];
+    stage.classList.toggle('compare', which === 'all');
+    for (const t of list) {
+      const node = tpl.content.cloneNode(true);
+      node.querySelector('.screen').dataset.theme = t;
+      node.querySelector('.label').innerHTML = `<b>${NAMES[t]}</b>${t === 'dark' ? 'what ships today' : 'proposal'}`;
+      stage.appendChild(node);
+    }
+    document.querySelectorAll('.bar button').forEach((b) => b.classList.toggle('on', b.dataset.show === which));
+  }
+  document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => render(b.dataset.show)));
+  render('light');
+</script>
+</body>
+</html>
