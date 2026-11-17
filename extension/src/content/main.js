@@ -54,8 +54,8 @@ export async function start() {
       de.classList.toggle('bb-sb-open', !collapsed); de.classList.toggle('bb-sb-rail', collapsed);
     };
     store.subscribe(syncSidebar);
+    de.appendChild(sidebarHost); // must be in the document for its stylesheet to load
     await ready; syncSidebar();
-    de.appendChild(sidebarHost);
   }
 
   // ---------------- replaced homepage (org homepage only)
