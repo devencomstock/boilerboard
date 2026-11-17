@@ -110,9 +110,10 @@ test('keep-alive: parses Brightspace\'s session reply', () => {
 });
 
 test('tour: every step has a title and text, and points at a known place', async () => {
-  const { STEPS } = await import('../extension/src/ui/tour.js');
-  assert.ok(STEPS.length >= 8);
-  for (const s of STEPS) {
+  const { STEPS, GRADE_STEPS } = await import('../extension/src/ui/tour.js');
+  assert.ok(STEPS.length >= 8 && GRADE_STEPS.length >= 8);
+  for (const s of [...STEPS, ...GRADE_STEPS]) {
+    if (s.before) assert.equal(typeof s.before, 'function');
     assert.ok(s.title && s.text.length);
     if (s.at) assert.ok(['home', 'side', 'nav'].includes(s.at[0]) && typeof s.at[1] === 'string');
   }

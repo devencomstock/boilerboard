@@ -533,3 +533,6 @@
 .bb[data-bb-style="minimal"] .bucket h5, .bb[data-bb-style="minimal"] .pop .grp, .bb[data-bb-style="minimal"] .tour-n { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 500; }
 .bb[data-bb-style="minimal"] .exam .t span { color: var(--muted) !important; }
 .bb[data-bb-style="minimal"] .tour-n { color: var(--muted); }
+
+/* total-points courses: each category's share of the points, where the weight would be */
+.mini.share b { color: var(--text); font-weight: 600; }

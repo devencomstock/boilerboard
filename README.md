@@ -58,10 +58,15 @@ still show after it has been fixed.
 | Notifications | Desktop | 3 days, 24 hours and 1 hour before a deadline, only if unfinished, never duplicated, each timing switchable. Never include grades. |
 | Grades view | Navbar **Grades** pill, or a card's **Grades** button | The only place grades appear. Shows what Brightspace shows next to your real grade. |
 | Grade predictor | Grades → Open | Enter scores for items that are ungraded or posted as 0, try what-ifs, pick a target, and ask what you need on everything remaining or on one item (say, the final). **Edit scheme** is where you match the syllabus by hand: category weights or total points, drops, points vs. percent, extra credit, the letter scale, and adding, inserting, reordering or moving categories and items. BoilerBoard does not read syllabi. The **Curve** box adds an announced curve (percentage points, per course) to your real grade, projected grade and "what do I need"; it never changes what Brightspace shows. When the professor posts a real grade it replaces your entry and you get a notice. |
+| Grades walkthrough | Grades page, first visit | Steps through the predictor, what-do-I-need, actual vs what-if scores, the curve and every part of Edit scheme, opening the predictor as it goes. Skip at any step; replay with **Walkthrough** on the Grades page. |
 | Keep-alive | Navbar pill | On by default. See below. |
 | Export to phone | Homepage button | Downloads `boilerboard.ics` with every unfinished deadline. In Google Calendar: Settings → Import & export → Import. |
 | Styles and accents | Navbar gear, or Settings → Appearance | **Style:** Dark (default), Light (warm off-white, Brightspace's navbar stays light) or Minimal (monochrome, flat; course colors become small dots, no accent). **Accent:** Old Gold, Rush, Steel, Field, used for highlights, Brightspace's navbar and course-page links (Dark and Light). |
 | Your data | Settings | Export JSON, import JSON, delete everything. |
+
+Courses whose Brightspace gradebook is points-based start in **Total points** mode: there are
+no weights to fill in, so each category shows its share of the points instead. Switch to
+**Category weights** in Edit scheme if the syllabus gives percentages.
 
 A few rules worth knowing:
 

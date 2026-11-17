@@ -7,7 +7,7 @@ import { PALETTE, PERSONAL, NICK_MAX } from '../lib/model.js';
 import { makeSanitizer } from '../lib/sanitize.js';
 import { send } from '../lib/messages.js';
 import { createGrades } from './grades.js';
-import { createTour } from './tour.js';
+import { createTour, GRADE_STEPS } from './tour.js';
 
 export function createHome(wrap, store) {
   wrap.classList.add('home');
@@ -19,6 +19,7 @@ export function createHome(wrap, store) {
   const grades = createGrades({ view: gradesView, layer, wrap, store, back: () => store.setUi({ view: 'home' }) });
   let showHidden = false; let editor = null; let dragId = null;
   const tour = createTour({ layer, store });
+  const gradesTour = createTour({ layer, store, steps: GRADE_STEPS, key: 'gradesTourDone', hooks: grades.hooks, label: 'Grades walkthrough' });
 
   // ------------------------------------------------------------ header
   function sourcePill(label, src, loginUrl, now, demo) {
@@ -264,7 +265,16 @@ export function createHome(wrap, store) {
     const inGrades = store.ui.view === 'grades';
     homeView.hidden = inGrades; gradesView.hidden = !inGrades;
     grades.render();
-    if (inGrades) return;
+    gradesTour.relight();
+    if (inGrades) {
+      // first visit to Grades (or "Walkthrough" pressed): walk through everything on this page
+      if (store.state.user.settings.gradesTourDone !== true && !gradesTour.active && !tour.active) {
+        const go = () => { if (store.ui.view === 'grades' && store.state.user.settings.gradesTourDone !== true && !tour.active) gradesTour.start(); };
+        requestAnimationFrame(go); setTimeout(go, 800);
+      }
+      return;
+    }
+    if (gradesTour.active) gradesTour.finish(); // left the Grades page mid-walkthrough
     const hidden = model.hiddenCourses;
     const noData = !demo && !model.sources.bs.lastSuccess && !model.courses.length;
     const unread = model.announcements.filter((a) => !a.read).length;

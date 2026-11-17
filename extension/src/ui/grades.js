@@ -55,7 +55,9 @@ export function createGrades({ view, layer, wrap, store, back }) {
       h('div', { class: 'head' },
         h('div', null, h('h1', { class: 'hello' }, 'Grades'),
           h('div', { class: 'sub' }, 'Grades only appear on this page, never on your homepage. Enter the scores you actually got. When your professor posts the real grade, it replaces yours automatically.')),
-        h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: back }, icon('arrow-left', 15), 'Back to home'))),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn', title: 'A step-by-step tour of everything on this page', onclick: () => store.setSetting({ gradesTourDone: false }) }, icon('info', 15), 'Walkthrough'),
+          h('button', { class: 'btn', onclick: back }, icon('arrow-left', 15), 'Back to home'))),
       ...noteKids, table,
       h('p', { class: 'sub', style: { fontSize: '12px', marginTop: '14px', color: 'var(--dim)' } }, 'Grade calculations are estimates; your official grade is whatever your instructor and Brightspace record.'));
   }
@@ -129,6 +131,9 @@ export function createGrades({ view, layer, wrap, store, back }) {
     // ---- categories + items
     const cats = h('div', { class: `cats ${modal.editing ? 'editing' : ''}` });
     const pooled = !!work.pooled;
+    const pts = (c) => (c.ec ? 0 : c.items.filter((i) => !i.ec).reduce((a, i) => a + (Number(i.max) || 0), 0));
+    const allPts = work.categories.reduce((a, c) => a + pts(c), 0) || 1;
+    const shares = new Map(work.categories.map((c) => [c.id, Math.round((pts(c) / allPts) * 1000) / 10]));
     cats.appendChild(h('div', { class: 'mini edit-only', style: { gap: '10px', flexWrap: 'wrap', whiteSpace: 'normal' } }, 'Course grade comes from',
       h('div', { class: 'seg', role: 'group', 'aria-label': 'How the course grade is calculated' },
         [[false, 'Category weights', 'Each category is worth a set percent of the grade (most syllabi)'], [true, 'Total points', 'Points earned ÷ points possible across every item; category weights are ignored']]
@@ -176,7 +181,10 @@ export function createGrades({ view, layer, wrap, store, back }) {
         h('div', { class: 'cat-top' },
           h('span', { class: 'name view-only' }, cat.name, cat.ec ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'extra credit') : null),
           h('input', { class: 'name edit-only', value: cat.name, maxlength: 40, 'aria-label': 'Category name', dataset: { fk: `${cat.id}:name` }, onchange: (e) => { cat.name = e.target.value.trim().slice(0, 40) || cat.name; saveScheme(); } }),
-          pooled ? null : miniNum('Weight', 'weight', 'w', '%'), miniNum('Drop lowest', 'drop', 'd'),
+          // total points: no weights to set; show how much of the grade each category is anyway
+          pooled ? h('span', { class: 'mini share', title: 'This course is graded by total points, so this category counts for its share of all the points. Switch to “Category weights” in Edit scheme to set percentages instead.' },
+            'Share', h('b', { class: 'num' }, `${show(shares.get(cat.id) ?? 0)}%`), 'of points') : miniNum('Weight', 'weight', 'w', '%'),
+          miniNum('Drop lowest', 'drop', 'd'),
           pooled ? null : h('span', { class: 'mini edit-only' }, 'Scores as',
             h('select', { 'aria-label': 'How scores combine', title: 'Points: total earned ÷ total possible. Percent: every item counts equally.', onchange: (e) => { cat.mode = e.target.value; saveScheme(); } },
               h('option', { value: 'points', selected: cat.mode !== 'percent' }, 'points'), h('option', { value: 'percent', selected: cat.mode === 'percent' }, 'percent'))),
@@ -256,5 +264,18 @@ export function createGrades({ view, layer, wrap, store, back }) {
     if (store.ui.view === 'grades') overview();
     renderModal();
   }
-  return { render, openCourse, closeModal };
+  // For the Grades walkthrough: open a course's predictor (the one already open, else the first
+  // course with grade items) with Edit scheme on or off, or close it.
+  const hooks = {
+    openCourse(editing = false) {
+      if (!modal) {
+        const c = store.state.model.courses.find((x) => store.gradeData(x.id).hasData) || store.state.model.courses[0];
+        if (!c) return;
+        openCourse(c.id);
+      }
+      if (modal && modal.editing !== editing) { modal.editing = editing; renderModal(); }
+    },
+    closeCourse() { closeModal(); },
+  };
+  return { render, openCourse, closeModal, hooks, get modalEl() { return modal?.el || null; } };
 }
