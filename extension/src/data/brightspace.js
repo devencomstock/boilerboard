@@ -219,5 +219,7 @@ export async function syncBrightspace({ client, now = Date.now(), prev = null, h
   return {
     user: { firstName: String(who.FirstName || '').slice(0, 40) }, // only the first name is kept, for the greeting
     versions: { lp, le }, courses, items, announcements, grades,
+    // id of the organization org unit: its homepage (/d2l/home/{orgId}) is the one BoilerBoard replaces
+    orgId: String(enrollments.find((e) => e.OrgUnit?.Type?.Id === 1)?.OrgUnit?.Id || '') || null,
   };
 }

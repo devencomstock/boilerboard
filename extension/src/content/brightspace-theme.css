@@ -1,0 +1,118 @@
+/* ============================================================================
+   Every style override BoilerBoard applies to Brightspace's OWN pages lives here.
+   When Brightspace changes its markup, this is the one file to fix.
+
+   Structure checked against purdue.brightspace.com on 2026-11-16:
+     body > .d2l-body-main-wrapper > header > nav.d2l-navigation-s > d2l-labs-navigation
+            ├─ d2l-labs-navigation-main-header   (logo, course selector, alerts, profile)
+            └─ d2l-labs-navigation-main-footer   (link row: Announcements, Calendar, …)
+     body > .d2l-body-main-wrapper > .d2l-page-main  (page content)
+
+   Brightspace's components live in shadow DOM, so they are themed mostly through
+   D2L's own CSS custom properties (--d2l-color-*), which inherit into shadow roots.
+   `html.bb-on` is added by early.js; accent variables are set by main.js.
+   ========================================================================== */
+
+html.bb-on {
+  --bb-accent: #DAAA00;            /* accent highlight (on dark) */
+  --bb-accent-soft: #CFB991;       /* softer accent (on dark) */
+  --bb-accent-on-light: #8E6F3E;   /* accent readable on white course pages */
+  --bb-nav-bg: #0B0B0C;
+  --bb-nav-bg-2: #141416;
+  --bb-nav-text: #F3F1EB;
+  --bb-nav-muted: #A19D94;
+  --bb-nav-border: #2A2A2F;
+  --bb-sidebar-w: 380px;
+  --bb-rail-w: 48px;
+}
+/* Accent presets, applied before main.js runs so there is no color flash. */
+html.bb-on[data-bb-theme="rush"]  { --bb-accent: #F2B705; --bb-accent-soft: #E8C55A; --bb-accent-on-light: #8A6500; }
+html.bb-on[data-bb-theme="steel"] { --bb-accent: #6FA8DC; --bb-accent-soft: #AFC3D6; --bb-accent-on-light: #2F6DA8; }
+html.bb-on[data-bb-theme="field"] { --bb-accent: #3FB68B; --bb-accent-soft: #9AD5B0; --bb-accent-on-light: #1F7A57; }
+
+/* ---------- accent on course pages (links, primary buttons, focus rings) ---------- */
+html.bb-on {
+  --d2l-color-celestine: var(--bb-accent-on-light);
+  --d2l-color-celestine-minus-1: color-mix(in srgb, var(--bb-accent-on-light) 78%, #000);
+  --d2l-color-celestine-plus-1: color-mix(in srgb, var(--bb-accent-on-light) 30%, #fff);
+  --d2l-color-celestine-plus-2: color-mix(in srgb, var(--bb-accent-on-light) 12%, #fff);
+  --d2l-branding-primary-color: var(--bb-accent);
+}
+html.bb-on a.d2l-link, html.bb-on .d2l-link { color: var(--bb-accent-on-light); }
+html.bb-on ::selection { background: color-mix(in srgb, var(--bb-accent) 35%, transparent); }
+
+/* ---------- navbar: kept, re-themed dark ---------- */
+html.bb-on header,
+html.bb-on nav.d2l-navigation-s,
+html.bb-on d2l-labs-navigation,
+html.bb-on d2l-labs-navigation-main-header,
+html.bb-on d2l-labs-navigation-main-footer,
+html.bb-on .d2l-navigation-s-mobile-menu,
+html.bb-on .d2l-branding-navigation-background-color {
+  background: var(--bb-nav-bg) !important;
+  background-color: var(--bb-nav-bg) !important;
+  color: var(--bb-nav-text) !important;
+}
+html.bb-on d2l-labs-navigation-main-footer { background: var(--bb-nav-bg-2) !important; background-color: var(--bb-nav-bg-2) !important; border-top: 1px solid var(--bb-nav-border); }
+html.bb-on header { border-bottom: 1px solid var(--bb-nav-border); }
+/* Light text and icons inside the navbar's shadow components. */
+html.bb-on nav.d2l-navigation-s {
+  --d2l-color-ferrite: var(--bb-nav-text);
+  --d2l-color-tungsten: var(--bb-nav-muted);
+  --d2l-color-galena: var(--bb-nav-muted);
+  --d2l-color-celestine: var(--bb-accent);
+  --d2l-color-celestine-minus-1: var(--bb-accent-soft);
+  --d2l-color-mica: var(--bb-nav-border);
+  --d2l-color-gypsum: #232327;
+  --d2l-color-sylvite: #1B1B1E;
+  --d2l-color-regolith: #1B1B1E;
+  --d2l-branding-primary-color: var(--bb-accent);
+}
+html.bb-on nav.d2l-navigation-s a.d2l-navigation-s-link,
+html.bb-on nav.d2l-navigation-s .d2l-navigation-s-link,
+html.bb-on nav.d2l-navigation-s .d2l-navigation-s-group-text { color: var(--bb-nav-muted) !important; }
+html.bb-on nav.d2l-navigation-s a.d2l-navigation-s-link:hover,
+html.bb-on nav.d2l-navigation-s a.d2l-navigation-s-link:focus { color: var(--bb-nav-text) !important; }
+html.bb-on nav.d2l-navigation-s .d2l-navigation-s-item .d2l-navigation-s-link::after,
+html.bb-on nav.d2l-navigation-s .d2l-navigation-s-item::after { background: var(--bb-accent) !important; }
+/* Menus that drop down out of the navbar keep Brightspace's normal light look, so
+   their text stays readable: undo the dark-navbar variables inside them. */
+html.bb-on nav.d2l-navigation-s d2l-dropdown-content,
+html.bb-on nav.d2l-navigation-s d2l-dropdown-menu,
+html.bb-on nav.d2l-navigation-s d2l-dropdown-tabs,
+html.bb-on nav.d2l-navigation-s .d2l-navigation-s-mobile-menu-nav {
+  --d2l-color-ferrite: #202122;
+  --d2l-color-tungsten: #6E7477;
+  --d2l-color-galena: #6E7477;
+  --d2l-color-celestine: var(--bb-accent-on-light);
+  --d2l-color-celestine-minus-1: color-mix(in srgb, var(--bb-accent-on-light) 78%, #000);
+  --d2l-color-mica: #CDD5DC;
+  --d2l-color-gypsum: #E3E9F1;
+  --d2l-color-sylvite: #F9FBFF;
+  --d2l-color-regolith: #F9FBFF;
+  color: #202122;
+}
+html.bb-on nav.d2l-navigation-s d2l-dropdown-content a.d2l-navigation-s-link,
+html.bb-on nav.d2l-navigation-s d2l-dropdown-content .d2l-navigation-s-link { color: #202122 !important; }
+
+/* BoilerBoard's own controls inside the navbar */
+#bb-navtools-host { display: inline-flex; align-items: center; flex: none; }
+#bb-navtools-host.bb-floating { position: fixed; top: 10px; right: 16px; z-index: 990; }
+html.bb-sb-open #bb-navtools-host.bb-floating { right: calc(var(--bb-sidebar-w) + 16px); }
+
+/* ---------- task sidebar: push the page instead of covering it ---------- */
+#bb-sidebar-host { position: fixed; top: 0; right: 0; bottom: 0; width: var(--bb-sidebar-w); z-index: 950; transition: width .25s cubic-bezier(.2, .8, .2, 1); }
+html.bb-sb-rail #bb-sidebar-host { width: var(--bb-rail-w); }
+html.bb-sb-open body { margin-right: var(--bb-sidebar-w) !important; }
+html.bb-sb-rail body { margin-right: var(--bb-rail-w) !important; }
+html.bb-sb-open body, html.bb-sb-rail body { transition: margin-right .25s cubic-bezier(.2, .8, .2, 1); }
+/* Laptop widths: an open sidebar overlays the page (with a shadow) rather than squeezing it. */
+@media (max-width: 1180px) {
+  html.bb-sb-open body { margin-right: var(--bb-rail-w) !important; }
+  html.bb-sb-open #bb-sidebar-host { box-shadow: -18px 0 40px rgba(0, 0, 0, .35); }
+  html.bb-on { --bb-sidebar-w: 340px; }
+}
+@media print { #bb-sidebar-host, #bb-navtools-host { display: none !important; } html.bb-on body { margin-right: 0 !important; } }
+
+/* ---------- replaced homepage ---------- */
+#bb-home-host { display: block; min-height: calc(100vh - 110px); background: #0B0B0C; }

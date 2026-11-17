@@ -1,7 +1,7 @@
 // The replaced Brightspace homepage: header, week strip, course cards, announcements.
 // Grades never appear here; they live only in the Grades view (./grades.js).
-import { h, clear, icon, TYPE_ICON, toast, download } from './dom.js';
-import { dueLabel, weekStrip, countDueSoon, countOverdue, isPastEvent } from '../lib/tasks.js';
+import { h, clear, fill, icon, TYPE_ICON, toast, download } from './dom.js';
+import { dueLabel, weekStrip, countDueSoon, countOverdue, isPastEvent, bucketOf } from '../lib/tasks.js';
 import { DOW, fmtLongDate, ago, greeting, weekEnd, sameDay } from '../lib/time.js';
 import { PALETTE, PERSONAL, NICK_MAX } from '../lib/model.js';
 import { makeSanitizer } from '../lib/sanitize.js';
@@ -69,7 +69,8 @@ export function createHome(wrap, store) {
 
   // ------------------------------------------------------------ course cards
   function card(c, model, now) {
-    const open = model.tasks.filter((t) => t.courseId === c.id && !t.done && !isPastEvent(t, now));
+    // same rule as the task list: long-stale unfinished items don't count as "next up"
+    const open = model.tasks.filter((t) => t.courseId === c.id && !t.done && !isPastEvent(t, now) && bucketOf(t, now) !== null);
     const next = [...open].sort((a, b) => a.due - b.due)[0];
     const dl = next ? dueLabel(next, now) : null;
     const thisWeek = open.filter((t) => t.due >= now && t.due <= weekEnd(now)).length;
@@ -143,7 +144,7 @@ export function createHome(wrap, store) {
       editor.el.querySelectorAll('.sw[data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color.toLowerCase() === c.color.toLowerCase()));
       return;
     }
-    clear(editor.el).append(
+    fill(editor.el, 
       h('h4', null, 'Customize course'),
       h('div', { class: 'grp', style: { marginTop: '4px' } }, 'Display name'),
       nameInput,
@@ -216,7 +217,7 @@ export function createHome(wrap, store) {
       h('div', { class: 'section-title' }, h('h2', null, 'Announcements'), h('span', { class: 'hint' }, model.announcements.length ? `${unread} unread` : '')),
       announcements(model, now),
     ];
-    clear(homeView).append(...kids.flat(Infinity).filter(Boolean));
+    fill(homeView, ...kids.flat(Infinity).filter(Boolean));
     renderEditor();
   }
 

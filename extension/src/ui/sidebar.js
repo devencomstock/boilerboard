@@ -1,6 +1,6 @@
 // The task sidebar: streak, stats, weekly rings, and the task list.
 // Used on every Brightspace page (variant 'page') and in Chrome's side panel (variant 'panel').
-import { h, clear, icon, TYPE_ICON, toast } from './dom.js';
+import { h, clear, fill, icon, TYPE_ICON, toast } from './dom.js';
 import { BUCKETS, SOURCE_NAME, TYPE_NAME, groupTasks, dueLabel, lateNote, streak, onTimeRate, weekProgress, countDueSoon, countOverdue, isPastEvent } from '../lib/tasks.js';
 import { fmtDay, fmtShortDate, toLocalInput, addDays, startOfDay, HOUR } from '../lib/time.js';
 import { PERSONAL } from '../lib/model.js';
@@ -95,7 +95,7 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
     const parts = [['All', wk.all, 'var(--accent-hi)', 60], ['Brightspace', wk.bs, 'var(--bs)', 46], ['Gradescope', wk.gs, 'var(--gs)', 32]];
     for (const [, p, col, r] of parts) ring(svg, r, col, p.total ? p.done / p.total : 0);
     const pct = wk.all.total ? Math.round((wk.all.done / wk.all.total) * 100) : 0;
-    clear(top).append(
+    fill(top, 
       h('div', { class: 'streak', title: 'A deadline counts as missed only if it was not submitted by its final (late) due date.' },
         h('div', { class: 'flame' }, icon('flame', 24)),
         h('div', null, h('div', { class: 'n num' }, `${s.days} day${s.days === 1 ? '' : 's'}`), h('div', { class: 't' }, 'without missing a deadline'))),
@@ -176,10 +176,10 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
       kids.push(h('div', { class: 'empty' }, icon(noData ? 'info' : 'party-popper', 15),
         noData ? 'No data yet. Open Brightspace while logged in, or turn on demo mode in Settings.' : 'Nothing here. Enjoy it.'));
     }
-    clear(list).append(...kids.filter(Boolean));
+    fill(list, ...kids.filter(Boolean));
     addbox.syncCourses(model.courses);
     addbox.classList.toggle('open', addOpen);
-    clear(foot).append(h('span', null, demo ? 'Demo mode · fake data' : '100% free · data stays on this device'),
+    fill(foot, h('span', null, demo ? 'Demo mode · fake data' : '100% free · data stays on this device'),
       variant === 'page' ? h('button', { onclick: () => send('open-panel'), title: 'Open BoilerBoard in Chrome’s side panel' }, 'Side panel') : null);
   }
 

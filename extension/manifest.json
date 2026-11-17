@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "BoilerBoard",
+  "short_name": "BoilerBoard",
+  "version": "0.1.0",
+  "description": "Organize Purdue Brightspace and Gradescope deadlines and grades in one dashboard. Free, private, no accounts.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["storage", "alarms", "notifications", "sidePanel"],
+  "host_permissions": ["https://purdue.brightspace.com/*", "https://www.gradescope.com/*"],
+  "background": { "service_worker": "src/background/service-worker.js", "type": "module" },
+  "action": {
+    "default_title": "BoilerBoard: open the task side panel",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "side_panel": { "default_path": "src/pages/sidepanel.html" },
+  "options_ui": { "page": "src/pages/options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://purdue.brightspace.com/*"],
+      "js": ["src/content/early.js"],
+      "css": ["src/content/early.css", "fonts/fonts-content.css", "src/content/brightspace-theme.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://purdue.brightspace.com/*"],
+      "js": ["src/content/loader.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://www.gradescope.com/*"],
+      "js": ["src/content/gradescope-loader.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/*", "vendor/purify.es.mjs", "fonts/*.woff2"],
+      "matches": ["https://purdue.brightspace.com/*", "https://www.gradescope.com/*"]
+    }
+  ],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+}

@@ -1,5 +1,5 @@
 // Grades view + per-course grade predictor. This is the ONLY place grades are shown.
-import { h, clear, icon, toast } from './dom.js';
+import { h, clear, fill, icon, toast } from './dom.js';
 import * as G from '../lib/grades.js';
 import { DEMO_PROF_COURSE } from '../lib/demo.js';
 
@@ -50,7 +50,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
           h('button', { class: 'btn', onclick: () => openCourse(c.id) }, 'Open'));
       }),
       !rows.length ? h('div', { class: 'empty' }, icon('info', 15), 'No courses yet.') : null);
-    clear(view).append(
+    fill(view, 
       h('div', { class: 'head' },
         h('div', null, h('h1', { class: 'hello' }, 'Grades'),
           h('div', { class: 'sub' }, 'Grades only appear on this page, never on your homepage. Enter the scores you actually got. When your professor posts the real grade, it replaces yours automatically.')),
@@ -88,13 +88,13 @@ export function createGrades({ view, layer, wrap, store, back }) {
     const vBs = h('div', { class: 'v num' }); const vReal = h('div', { class: 'v num' }); const vProj = h('div', { class: 'v num' });
     const targets = h('div', { class: 'targets' }); const need = h('div', { class: 'need' });
     const avgEls = new Map();
-    const pctWith = (el, pct) => { clear(el).append(G.fmtPct(pct, 2), pct !== null ? h('small', null, G.letter(pct, work.scale)) : null); };
+    const pctWith = (el, pct) => { fill(el, G.fmtPct(pct, 2), pct !== null ? h('small', null, G.letter(pct, work.scale)) : null); };
     function updateSummary() {
       const s = G.summary(work, scores);
       pctWith(vBs, s.bs); pctWith(vReal, s.real); pctWith(vProj, s.projected);
       for (const [catId, el] of avgEls) { const cat = work.categories.find((c) => c.id === catId); el.textContent = G.fmtPct(cat ? G.categoryAverage(cat, scores, 'proj') : null); }
       const isPreset = G.TARGETS.some(([, v]) => v === target);
-      clear(targets).append(
+      fill(targets, 
         G.TARGETS.map(([l, v]) => h('button', { class: `tgt ${target === v ? 'on' : ''}`, onclick: () => { target = v; store.setGradePref(cid, { target: v }); } }, `${l} (${v}%)`)),
         h('input', { class: `field tgt-custom`, type: 'number', min: '0', max: '120', step: '0.5', placeholder: 'Custom', title: 'Custom target percent', 'aria-label': 'Custom target percent', dataset: { fk: 'target' }, value: isPreset ? '' : show(target),
           onchange: (e) => { const v = num(e.target.value); if (v !== null) store.setGradePref(cid, { target: Math.max(0, Math.min(150, v)) }); } }));
@@ -206,7 +206,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
             scheme.edited ? h('button', { class: 'btn', title: 'Throw away your scheme edits and re-import categories and weights from Brightspace', onclick: async () => { await store.resetScheme(cid); toast(wrap, 'Scheme re-imported from Brightspace'); } }, 'Reset scheme to Brightspace') : null,
             h('button', { class: 'btn', onclick: () => toast(wrap, 'Scheme saved · Brightspace grades still update automatically') }, 'Save scheme')))));
     updateSummary();
-    clear(modal.el).appendChild(body);
+    fill(modal.el, body);
     modal.el.scrollTop = scrollTop;
     if (focusKey) { const el = modal.el.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`); if (el) { el.focus(); if (el.select && !el.readOnly) el.select(); } }
   }

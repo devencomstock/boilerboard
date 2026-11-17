@@ -1,0 +1,13 @@
+/* Injected at document_start so the native homepage never flashes.
+   early.js adds `bb-home-pending` on the org homepage; main.js swaps it for `bb-home-on`
+   once BoilerBoard has rendered. If BoilerBoard fails to load, the class is removed and
+   the original page comes back, so the homepage can never be left blank. */
+html.bb-home-pending .d2l-page-main,
+html.bb-home-on .d2l-page-main,
+html.bb-home-pending footer.d2l-footer,
+html.bb-home-on footer.d2l-footer,
+html.bb-home-pending .d2l-page-bg,
+html.bb-home-on .d2l-page-bg { display: none !important; }
+html.bb-home-pending, html.bb-home-on,
+html.bb-home-pending body, html.bb-home-on body { background: #0B0B0C !important; }
+html:not(.bb-home-on) #bb-home-host { display: none !important; }

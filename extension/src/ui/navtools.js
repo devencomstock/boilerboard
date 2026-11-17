@@ -1,6 +1,6 @@
 // Controls injected into Brightspace's navbar: the "Session kept alive" pill, a Grades
 // shortcut, the BoilerBoard ↔ original homepage switch, and a quick settings popover.
-import { h, clear, icon } from './dom.js';
+import { h, clear, fill, icon } from './dom.js';
 import { THEMES } from './themes.js';
 import { send } from '../lib/messages.js';
 
@@ -17,7 +17,7 @@ export function createNavTools(wrap, store, { onGrades = null, onToggleOriginal 
   function renderPop() {
     if (!pop) return;
     const s = store.state.user.settings;
-    clear(pop).append(
+    fill(pop, 
       h('h4', null, 'Quick settings'),
       h('div', { class: 'grp' }, 'Accent'),
       h('div', { class: 'swatches' }, Object.entries(THEMES).map(([key, t]) =>
@@ -43,7 +43,7 @@ export function createNavTools(wrap, store, { onGrades = null, onToggleOriginal 
   function render() {
     const s = store.state.user.settings; const ka = keepAlive();
     const original = !!s.original;
-    clear(bar).append(
+    fill(bar, 
       s.keepAlive && ka !== 'off' ? h('span', { class: 'pill keep', title: ka === 'expired' ? 'Your Brightspace session has expired. Please log in again.' : "Keep-alive is on: Brightspace's idle logout is prevented while this tab is open" },
         h('span', { class: `dot ${ka === 'expired' ? 'stale' : ''}` }), h('span', { class: 't' }, ka === 'expired' ? 'Please log in again' : 'Session kept alive')) : null,
       onGrades ? h('button', { class: 'pill click grades', title: 'Open the BoilerBoard Grades view', onclick: onGrades }, icon('graduation-cap', 14), h('span', { class: 't' }, 'Grades')) : null,

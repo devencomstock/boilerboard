@@ -1,0 +1,125 @@
+// Runs on every Brightspace page (top frame). Mounts, in shadow roots so styles can't clash:
+//   - the navbar tools (keep-alive pill, Grades, BoilerBoard ↔ original switch, settings)
+//   - the task sidebar
+//   - the replaced homepage (only on the org homepage)
+// and starts keep-alive, native course renaming, and a refresh.
+import { createStore } from '../ui/store.js';
+import { mountShadow } from '../ui/dom.js';
+import { createHome } from '../ui/home.js';
+import { createSidebar } from '../ui/sidebar.js';
+import { createNavTools } from '../ui/navtools.js';
+import { applyTheme } from '../ui/themes.js';
+import { send } from '../lib/messages.js';
+import { refreshSource } from '../data/sync.js';
+import { startKeepAlive } from './keepalive.js';
+import { startNativeNames } from './native-names.js';
+
+const de = document.documentElement;
+const mirror = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+
+// Pages where BoilerBoard stays out of the way entirely.
+const isLogin = () => /^\/d2l\/(login|lp\/auth)/i.test(location.pathname);
+// No sidebar while taking a quiz: nothing should distract from or sit on top of an attempt.
+const isQuizAttempt = () => /\/quizzing\/user\/attempt\//i.test(location.pathname);
+
+function navbarSlot() {
+  // Light-DOM slot on the right of Brightspace's navbar header (see brightspace-theme.css for the structure).
+  return document.querySelector('nav.d2l-navigation-s .d2l-labs-navigation-header-right')
+    || document.querySelector('.d2l-navigation-s-main-wrapper');
+}
+
+export async function start() {
+  if (isLogin() || document.getElementById('bb-sidebar-host')) return;
+  const store = await createStore();
+  const settings = () => store.state.user.settings;
+  const isHome = de.classList.contains('bb-is-home');
+  const hosts = [];
+  const syncTheme = () => {
+    const t = settings().theme || 'gold';
+    for (const el of [de, ...hosts]) applyTheme(el, t);
+    de.setAttribute('data-bb-theme', t);
+    mirror('bb.theme', t); mirror('bb.original', settings().original ? '1' : null);
+    const org = store.state.cache?.bs?.orgId; if (org) mirror('bb.orgId', String(org));
+  };
+
+  // ---------------- sidebar (every page)
+  let sidebarHost = null;
+  if (!isQuizAttempt()) {
+    sidebarHost = document.createElement('div'); sidebarHost.id = 'bb-sidebar-host';
+    hosts.push(sidebarHost);
+    const { wrap, ready } = mountShadow(sidebarHost);
+    createSidebar(wrap, store, { variant: 'page', onCollapse: () => store.setSetting({ sidebarCollapsed: !settings().sidebarCollapsed }) });
+    const syncSidebar = () => {
+      const collapsed = !!settings().sidebarCollapsed;
+      de.classList.toggle('bb-sb-open', !collapsed); de.classList.toggle('bb-sb-rail', collapsed);
+    };
+    store.subscribe(syncSidebar);
+    await ready; syncSidebar();
+    de.appendChild(sidebarHost);
+  }
+
+  // ---------------- replaced homepage (org homepage only)
+  let home = null;
+  if (isHome) {
+    const host = document.createElement('div'); host.id = 'bb-home-host'; hosts.push(host);
+    const { wrap, ready } = mountShadow(host);
+    home = createHome(wrap, store);
+    const anchor = document.querySelector('.d2l-page-main');
+    if (!anchor) throw new Error('homepage container not found');
+    anchor.parentNode.insertBefore(host, anchor);
+    const syncHome = () => {
+      const on = !settings().original;
+      de.classList.toggle('bb-home-on', on);
+      if (on) document.title = 'BoilerBoard · Brightspace';
+      de.classList.remove('bb-home-pending');
+    };
+    await ready; syncHome();
+    store.subscribe(syncHome);
+    // Brightspace's own "Grades" link opens the BoilerBoard Grades view while on the homepage.
+    document.addEventListener('click', (e) => {
+      if (settings().original || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+      const a = e.composedPath().find((n) => n instanceof HTMLAnchorElement);
+      if (!a || !a.closest?.('nav.d2l-navigation-s')) return;
+      if (/\/d2l\/lms\/grades\//i.test(a.getAttribute('href') || '') || a.textContent.trim().toLowerCase() === 'grades') { e.preventDefault(); e.stopPropagation(); home.openGrades(); window.scrollTo(0, 0); }
+    }, true);
+  }
+
+  // ---------------- navbar tools
+  const keep = startKeepAlive(store);
+  const toolsHost = document.createElement('span'); toolsHost.id = 'bb-navtools-host'; hosts.push(toolsHost);
+  const tools = mountShadow(toolsHost);
+  const nav = createNavTools(tools.wrap, store, {
+    isHome: () => isHome,
+    keepAlive: () => keep.state(),
+    onToggleOriginal: isHome ? () => store.setSetting({ original: !settings().original }) : null,
+    onGrades: () => {
+      if (home && !settings().original) { home.openGrades(); window.scrollTo(0, 0); } else {
+        // From any other page, go to the homepage and open the Grades view there.
+        try { sessionStorage.setItem('bb.openGrades', '1'); } catch { /* ignore */ }
+        location.href = '/d2l/home';
+      }
+    },
+  });
+  keep.onChange(() => nav.render());
+  const placeTools = () => {
+    if (toolsHost.isConnected && !toolsHost.classList.contains('bb-floating')) return;
+    const slot = navbarSlot();
+    if (slot) { toolsHost.classList.remove('bb-floating'); slot.insertBefore(toolsHost, slot.firstChild); } else if (!toolsHost.isConnected) { toolsHost.classList.add('bb-floating'); de.appendChild(toolsHost); }
+  };
+  placeTools();
+  // The navbar is a web component that can render late or re-render: keep our controls attached.
+  let tries = 0; const again = setInterval(() => { placeTools(); if (++tries > 20) clearInterval(again); }, 500);
+
+  syncTheme(); store.subscribe(syncTheme);
+  try { if (home && sessionStorage.getItem('bb.openGrades')) { sessionStorage.removeItem('bb.openGrades'); if (!settings().original) home.openGrades(); } } catch { /* ignore */ }
+
+  startNativeNames(store);
+
+  // ---------------- refresh on visit
+  if (!store.state.demo) {
+    const r = await send('refresh', { manual: false });
+    // If the service worker's own requests were bounced to a login page while this tab is
+    // clearly logged in, fetch from here instead (same-origin, session certain to apply).
+    if (r?.bs?.status === 'login' || r === null) await refreshSource('bs', { mode: 'content-script' });
+  }
+}

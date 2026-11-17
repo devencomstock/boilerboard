@@ -53,9 +53,9 @@ export function mountShadow(host, extraClass = '') {
   const link = document.createElement('link');
   link.rel = 'stylesheet'; link.href = new URL('./app.css', import.meta.url).href;
   const wrap = h('div', { class: `bb ${extraClass}`.trim() });
-  wrap.style.visibility = 'hidden';
+  wrap.style.display = 'none'; // not rendered until the stylesheet is in, so nothing flashes or animates from browser defaults
   const ready = new Promise((res) => { link.addEventListener('load', res, { once: true }); link.addEventListener('error', res, { once: true }); setTimeout(res, 1500); })
-    .then(() => { wrap.style.visibility = ''; });
+    .then(() => { wrap.style.display = ''; });
   root.append(link, wrap);
   return { root, wrap, ready };
 }
@@ -76,3 +76,6 @@ export function download(filename, text, type = 'application/octet-stream') {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+/** Replace an element's children. Accepts nodes, strings, nested arrays, and null/false (skipped). */
+export function fill(el, ...children) { return append(clear(el), children); }
