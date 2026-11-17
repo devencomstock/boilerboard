@@ -1,0 +1,17 @@
+{
+  "name": "boilerboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension: a personal dashboard for Purdue Brightspace + Gradescope deadlines and grades.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check-secrets": "node scripts/check-secrets.mjs",
+    "check-secrets:all": "node scripts/check-secrets.mjs --all",
+    "test": "node --test tests/",
+    "vendor": "node scripts/vendor.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "package": "node scripts/package.mjs"
+  }
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# BoilerBoard pre-commit: block secrets, signing keys, env files and data dumps.
+exec node scripts/check-secrets.mjs

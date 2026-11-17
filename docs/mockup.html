@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoilerBoard — Homepage Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0B0C; --surface:#141416; --surface2:#1B1B1E; --surface3:#232327;
+    --border:#2A2A2F; --border2:#36363C;
+    --text:#F3F1EB; --muted:#9C988F; --dim:#6E6B64;
+    --accent:#CFB991; --accent-hi:#DAAA00; --accent-ink:#141108;
+    --danger:#F0654F; --ok:#4CC38A;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select{font:inherit;color:var(--text)}
+  a{color:inherit}
+  .num{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+
+  /* ---------- Brightspace nav (kept, re-themed) ---------- */
+  .bs-nav{height:56px;display:flex;align-items:center;gap:18px;padding:0 20px;background:#000;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .bs-logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+  .bs-logo .p{font-family:"Space Grotesk";font-size:18px;color:var(--accent-hi)}
+  .bs-logo .sep{width:1px;height:20px;background:var(--border2)}
+  .bs-logo .b{color:var(--muted);font-weight:500}
+  .bs-links{display:flex;gap:4px;margin-left:8px}
+  .bs-links a{padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500}
+  .bs-links a.on,.bs-links a:hover{color:var(--text);background:var(--surface2)}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(76,195,138,.15)}
+  .switch{position:relative;width:34px;height:20px;border-radius:999px;background:var(--surface3);border:1px solid var(--border2);transition:.2s;flex:none}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:.2s}
+  .switch.on{background:var(--accent-hi);border-color:var(--accent-hi)}
+  .switch.on::after{left:16px;background:#000}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+
+  /* ---------- Layout ---------- */
+  .app{display:grid;grid-template-columns:1fr 380px;min-height:calc(100vh - 56px);transition:grid-template-columns .25s}
+  .app.collapsed{grid-template-columns:1fr 56px}
+  main{padding:28px 32px 48px;min-width:0}
+  aside{border-left:1px solid var(--border);background:var(--surface);position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+
+  /* ---------- Header ---------- */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .hello{font-family:"Space Grotesk";font-size:28px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin-top:4px}
+  .sub b{color:var(--accent-hi);font-weight:600}
+  .sub .warn{color:var(--danger);font-weight:600}
+  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-weight:500;font-size:13px;transition:.15s}
+  .btn:hover{border-color:var(--border2);background:var(--surface3)}
+  .btn.gold{background:var(--accent-hi);color:#000;border-color:var(--accent-hi);font-weight:600}
+  .btn.gold:hover{filter:brightness(1.07)}
+  .btn svg{width:15px;height:15px}
+  .src{display:flex;gap:10px;font-size:12px;color:var(--muted);margin-right:4px}
+  .src span{display:inline-flex;align-items:center;gap:5px}
+
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin:28px 0 12px}
+  .section-title h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+  .section-title .hint{font-size:12px;color:var(--dim)}
+
+  /* ---------- Week strip ---------- */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px 12px;text-align:left;transition:.15s;min-height:92px;display:flex;flex-direction:column}
+  .day:hover{border-color:var(--border2)}
+  .day.today{border-color:var(--accent)}
+  .day.sel{background:var(--surface3);border-color:var(--accent-hi);box-shadow:0 0 0 1px var(--accent-hi) inset}
+  .day .dn{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+  .day .dd{font-family:"Space Grotesk";font-size:22px;font-weight:600;margin-top:1px}
+  .day.today .dd{color:var(--accent-hi)}
+  .day .dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+  .day .dots i{width:8px;height:8px;border-radius:50%}
+  .day .dots i.d{opacity:.28}
+  .day .load{margin-top:7px;height:4px;border-radius:4px;background:var(--surface3);overflow:hidden}
+  .day .load b{display:block;height:100%;background:var(--accent-hi);border-radius:4px}
+
+  /* ---------- Course cards ---------- */
+  .courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:.15s;position:relative}
+  .card:hover{border-color:var(--border2);transform:translateY(-1px)}
+  .card .band{height:5px}
+  .card .body{padding:14px 15px 12px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card .nick{font-family:"Space Grotesk";font-size:18px;font-weight:600}
+  .card .full{font-size:12px;color:var(--muted);margin-top:1px}
+  .grip{color:var(--dim);cursor:grab;padding:2px;letter-spacing:-2px;font-size:13px;user-select:none}
+  .gradebox{display:flex;align-items:baseline;gap:8px}
+  .gradebox .pct{font-family:"Space Grotesk";font-size:30px;font-weight:600;letter-spacing:-.02em}
+  .gradebox .let{font-weight:700;padding:2px 8px;border-radius:7px;font-size:13px}
+  .blur .pct,.blur .let,.blur .gval{filter:blur(8px);cursor:pointer;user-select:none}
+  .next{font-size:12.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px}
+  .next b{color:var(--text);font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .links{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11.5px;padding:4px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);text-decoration:none;color:var(--muted);font-weight:500;transition:.15s}
+  .chip:hover{color:var(--text);border-color:var(--border2)}
+  .chip.pred{color:var(--accent);border-color:rgba(207,185,145,.35)}
+  .chip.pred:hover{background:rgba(207,185,145,.1)}
+
+  /* ---------- Announcements ---------- */
+  .ann{background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+  .ann-item{display:grid;grid-template-columns:4px 1fr auto;gap:14px;padding:14px 16px;border-top:1px solid var(--border);align-items:start}
+  .ann-item:first-child{border-top:0}
+  .ann-item .bar{border-radius:4px;align-self:stretch}
+  .ann-item .meta{font-size:12px;color:var(--muted);margin-bottom:2px;display:flex;gap:8px;align-items:center}
+  .ann-item .meta .new{color:var(--accent-hi);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+  .ann-item h4{margin:0 0 3px;font-size:14px;font-weight:600}
+  .ann-item p{margin:0;color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ann-item.read h4{color:var(--muted);font-weight:500}
+  .ann-item .open{font-size:12px;color:var(--dim);white-space:nowrap;text-decoration:none}
+  .ann-item .open:hover{color:var(--accent)}
+
+  /* ---------- Sidebar ---------- */
+  .sb-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:9px;font-family:"Space Grotesk";font-weight:700;font-size:16px}
+  .brand .mark{width:26px;height:26px;border-radius:8px;background:var(--accent-hi);color:#000;display:grid;place-items:center;font-size:14px}
+  .icon-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted);transition:.15s}
+  .icon-btn:hover{background:var(--surface3);color:var(--text)}
+  .icon-btn svg{width:17px;height:17px}
+  .sb-body{padding:16px 18px 30px}
+  .app.collapsed .sb-body,.app.collapsed .brand span,.app.collapsed .sb-tools{display:none}
+  .app.collapsed .sb-head{padding:14px 12px;justify-content:center}
+  .app.collapsed .collapse svg{transform:rotate(180deg)}
+
+  .streak{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r);background:linear-gradient(135deg,rgba(218,170,0,.14),rgba(218,170,0,.03));border:1px solid rgba(218,170,0,.28)}
+  .streak .flame{font-size:28px;line-height:1}
+  .streak .n{font-family:"Space Grotesk";font-size:22px;font-weight:700;color:var(--accent-hi)}
+  .streak .t{color:var(--muted);font-size:12.5px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .stat .v{font-family:"Space Grotesk";font-size:19px;font-weight:600}
+  .stat .l{font-size:11.5px;color:var(--muted)}
+
+  .rings-wrap{display:flex;align-items:center;gap:16px;margin:18px 0 6px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
+  .rings{position:relative;width:132px;height:132px;flex:none}
+  .rings svg{transform:rotate(-90deg)}
+  .rings circle{fill:none;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+  .rings .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .rings .c .p{font-family:"Space Grotesk";font-size:26px;font-weight:700;line-height:1}
+  .rings .c .f{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .legend{display:flex;flex-direction:column;gap:9px;font-size:12.5px;flex:1}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .legend i{width:10px;height:10px;border-radius:3px;flex:none}
+  .legend .lv{margin-left:auto;color:var(--muted)}
+  .legend .wk{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+  .tl-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}
+  .tl-head h3{margin:0;font-family:"Space Grotesk";font-size:17px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .fchip{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-weight:500}
+  .fchip.on{background:var(--text);color:#000;border-color:var(--text)}
+  .row-opt{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:8px 0 4px}
+  .row-opt label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .dayfilter{display:none;align-items:center;justify-content:space-between;background:rgba(218,170,0,.1);border:1px solid rgba(218,170,0,.3);color:var(--accent);padding:7px 10px;border-radius:10px;font-size:12.5px;margin:8px 0}
+  .dayfilter.show{display:flex}
+
+  .bucket{margin-top:14px}
+  .bucket h5{margin:0 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .bucket h5 .ct{background:var(--surface3);color:var(--muted);border-radius:999px;padding:1px 7px;font-size:11px;letter-spacing:0}
+  .bucket.overdue h5{color:var(--danger)}
+  .task{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:10px 10px 10px 8px;border-radius:11px;align-items:start;transition:.15s;position:relative}
+  .task:hover{background:var(--surface2)}
+  .task::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--cc)}
+  .chk{width:19px;height:19px;border-radius:6px;border:1.5px solid var(--border2);margin-top:1px;margin-left:5px;display:grid;place-items:center;transition:.15s}
+  .chk:hover{border-color:var(--accent)}
+  .task.done .chk{background:var(--accent-hi);border-color:var(--accent-hi)}
+  .chk svg{width:12px;height:12px;opacity:0;color:#000}
+  .task.done .chk svg{opacity:1}
+  .task .tt{font-weight:500;font-size:13.5px}
+  .task.done .tt{text-decoration:line-through;color:var(--dim)}
+  .task .tm{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+  .task .cn{color:var(--cc);font-weight:600}
+  .tag{font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:5px;border:1px solid var(--border2);color:var(--muted)}
+  .tag.gs{color:#7FD1C2;border-color:rgba(127,209,194,.35)}
+  .tag.bs{color:#F0B35A;border-color:rgba(240,179,90,.35)}
+  .tag.m{color:#B9A6F5;border-color:rgba(185,166,245,.35)}
+  .auto{font-size:10.5px;color:var(--ok)}
+  .task .right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .due{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .due.soon{color:var(--accent-hi);font-weight:600}
+  .due.late{color:var(--danger);font-weight:600}
+  .prio{display:flex;gap:2px;align-items:flex-end;padding:3px;border-radius:5px}
+  .prio:hover{background:var(--surface3)}
+  .prio i{width:4px;border-radius:2px;background:var(--border2)}
+  .prio i:nth-child(1){height:6px}.prio i:nth-child(2){height:9px}.prio i:nth-child(3){height:12px}
+  .prio.p1 i:nth-child(1){background:var(--muted)}
+  .prio.p2 i:nth-child(-n+2){background:var(--accent)}
+  .prio.p3 i{background:var(--danger)}
+  .late-note{font-size:11px;color:var(--danger);margin-top:2px}
+  .empty{color:var(--dim);font-size:12.5px;padding:6px 10px}
+
+  .addbox{margin-top:16px;border:1px dashed var(--border2);border-radius:12px;padding:10px}
+  .addbox .addbtn{width:100%;text-align:left;color:var(--muted);font-size:13px;padding:2px 4px}
+  .addform{display:none;flex-direction:column;gap:8px}
+  .addbox.open .addbtn{display:none}.addbox.open .addform{display:flex}
+  .field{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;width:100%;outline:none}
+  .field:focus{border-color:var(--accent)}
+  .addform .row{display:flex;gap:8px}
+  .addform select.field{appearance:none}
+
+  /* ---------- Original Brightspace placeholder ---------- */
+  .orig{display:none;padding:28px 32px}
+  body.original .orig{display:block}
+  body.original main,body.original aside{display:none}
+  body.original .app{display:block}
+  .orig .w{background:#fff;color:#494c4e;border-radius:6px;padding:18px;margin-bottom:14px;font-family:Arial,sans-serif}
+  .orig .w h3{margin:0 0 10px;font-size:16px;color:#202122}
+  .orig .g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .orig .g div{height:120px;background:#e6eaf0;border-radius:4px}
+  .orig-wrap{background:#f9fbff;border-radius:8px;padding:18px}
+
+  /* ---------- Modal ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 16px}
+  .scrim.show{display:flex}
+  .modal{width:min(860px,100%);background:var(--surface);border:1px solid var(--border2);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .m-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+  .m-head .band{width:6px;height:36px;border-radius:4px}
+  .m-head h3{margin:0;font-family:"Space Grotesk";font-size:20px}
+  .m-head .s{font-size:12px;color:var(--muted)}
+  .m-head .x{margin-left:auto}
+  .m-body{padding:18px 22px 22px}
+  .summary{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px}
+  .sbox{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .sbox .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  .sbox .v{font-family:"Space Grotesk";font-size:26px;font-weight:600;margin-top:2px}
+  .sbox .v small{font-size:14px;color:var(--accent-hi);margin-left:6px}
+  .targets{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .tgt{font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--border2);color:var(--muted)}
+  .tgt.on{border-color:var(--accent-hi);color:var(--text);background:rgba(218,170,0,.12)}
+  .need{font-size:13px;margin-top:8px;color:var(--muted)}
+  .need b{color:var(--text)}
+  .need .bad{color:var(--danger);font-weight:600}
+  .need .good{color:var(--ok);font-weight:600}
+  .cats{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .cat{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg)}
+  .cat-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cat-top .name{font-weight:600;flex:1;min-width:120px}
+  .mini{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .mini input{width:52px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:4px 6px;text-align:right;outline:none}
+  .mini input:focus{border-color:var(--accent)}
+  .cat-avg{font-family:"Space Grotesk";font-weight:600;min-width:58px;text-align:right}
+  .items{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .item{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .item label{font-size:10.5px;color:var(--dim)}
+  .item input{width:52px;text-align:center;border-radius:8px;padding:5px 2px;border:1px solid var(--border);background:var(--surface2);outline:none;font-family:"Space Grotesk"}
+  .item input.wi{border-style:dashed;border-color:rgba(218,170,0,.5);background:rgba(218,170,0,.06)}
+  .item input.dropped{text-decoration:line-through;color:var(--dim)}
+  .item input:focus{border-color:var(--accent-hi)}
+  .m-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px;color:var(--dim);gap:10px;flex-wrap:wrap}
+  .keyl{display:flex;gap:14px;align-items:center}
+  .keyl span{display:inline-flex;align-items:center;gap:6px}
+  .keyl i{width:14px;height:10px;border-radius:3px;display:inline-block}
+
+  /* ---------- Settings popover ---------- */
+  .pop{position:fixed;top:64px;right:20px;width:300px;background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;z-index:40;display:none;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .pop.show{display:block}
+  .pop h4{margin:0 0 10px;font-family:"Space Grotesk"}
+  .pop .grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.09em;font-weight:600;margin:12px 0 7px}
+  .swatches{display:flex;gap:8px}
+  .sw{width:30px;height:30px;border-radius:9px;border:2px solid transparent}
+  .sw.on{border-color:var(--text)}
+  .prow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#000;padding:10px 16px;border-radius:10px;font-weight:500;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- week bar (v2) ---------- */
+  .day .loadlbl{font-size:11px;color:var(--dim);margin-top:auto}
+  .day .load{height:8px;margin-top:6px}
+  .day.sel .loadlbl{color:var(--accent)}
+
+  /* ---------- grades view ---------- */
+  #gradesView{display:none}
+  body.grades #gradesView{display:block}
+  body.grades #homeView{display:none}
+  .gnote{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:13px;margin-bottom:14px}
+  .gnote.ok{border-color:rgba(76,195,138,.4);background:rgba(76,195,138,.07);color:var(--text)}
+  .gtable{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+  .grow{display:grid;grid-template-columns:6px 1.4fr 1fr 1fr 1.2fr auto;gap:16px;align-items:center;padding:14px 18px 14px 0;border-top:1px solid var(--border)}
+  .grow:first-child{border-top:0}
+  .grow.h{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:600;padding-top:10px;padding-bottom:10px;background:var(--surface2)}
+  .grow .bar{align-self:stretch;border-radius:0 4px 4px 0}
+  .grow .gv{font-family:"Space Grotesk";font-size:20px;font-weight:600}
+  .grow .bsv{font-family:"Space Grotesk";font-size:15px;color:var(--muted)}
+  .grow .bsv.low{color:var(--danger)}
+  .badges{display:flex;gap:6px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border2);color:var(--muted)}
+  .badge.self{color:var(--accent);border-color:rgba(207,185,145,.4)}
+  .badge.zero{color:var(--danger);border-color:rgba(240,101,79,.4)}
+  .seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+  .seg button{padding:6px 12px;border-radius:7px;font-size:12.5px;color:var(--muted);font-weight:500}
+  .seg button.on{background:var(--accent-hi);color:#000}
+  .modebar{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .modebar .help{font-size:12.5px;color:var(--muted)}
+  .summary4{grid-template-columns:1fr 1fr 1fr 1.6fr}
+  .item input.self{border-color:var(--accent);background:rgba(207,185,145,.14);color:var(--accent)}
+  .item input.zero{border-color:rgba(240,101,79,.6);color:var(--danger);background:rgba(240,101,79,.06)}
+  .item input[readonly]{cursor:default;opacity:.85}
+  .item input.edit{cursor:text;box-shadow:0 0 0 1px rgba(218,170,0,.25)}
+  @media (max-width:1100px){.summary4{grid-template-columns:1fr 1fr}.summary4 .sbox:last-child{grid-column:span 2}.grow{grid-template-columns:6px 1.2fr 1fr 1fr auto}.grow .badges{display:none}}
+
+  .mock-banner{background:repeating-linear-gradient(45deg,#1a1608,#1a1608 10px,#15120a 10px,#15120a 20px);color:var(--accent);font-size:12px;text-align:center;padding:6px;border-bottom:1px solid rgba(218,170,0,.25)}
+
+  @media (max-width:1100px){.app{grid-template-columns:1fr 340px}.summary{grid-template-columns:1fr 1fr}.summary .sbox:last-child{grid-column:span 2}}
+  @media (max-width:860px){.app,.app.collapsed{grid-template-columns:1fr}aside{position:static;height:auto;border-left:0;border-top:1px solid var(--border)}.week{grid-template-columns:repeat(4,1fr)}.bs-links{display:none}main{padding:20px}}
+</style>
+</head>
+<body>
+
+<div class="mock-banner">Design mockup · fake demo data · "now" is set to Mon Nov 16, 9:32 PM. Everything is clickable.</div>
+
+<nav class="bs-nav">
+  <div class="bs-logo"><span class="p">PURDUE</span><span class="sep"></span><span class="b">Brightspace</span></div>
+  <div class="bs-links">
+    <a href="#" class="on" id="navHome" onclick="showView('home');return false">Home</a>
+    <a href="#" onclick="return false">Courses</a>
+    <a href="#" onclick="return false">Calendar</a>
+    <a href="#" id="navGrades" onclick="showView('grades');return false">Grades</a>
+  </div>
+  <div class="nav-right">
+    <span class="pill" title="Keep-alive is on: Brightspace's idle logout is prevented while this tab is open"><span class="dot"></span>Session kept alive</span>
+    <span class="pill" style="cursor:pointer" onclick="toggleOriginal()"><span id="origLbl">BoilerBoard</span><span class="switch on" id="origSw"></span></span>
+    <button class="icon-btn" title="Settings" onclick="togglePop(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="avatar">DC</div>
+  </div>
+</nav>
+
+<div class="app" id="app">
+  <main>
+   <div id="gradesView">
+    <div class="head">
+      <div>
+        <h1 class="hello">Grades</h1>
+        <div class="sub">Grades only appear on this page, never on your homepage. Enter the scores you actually got. When your professor posts the real grade, it replaces yours automatically.</div>
+      </div>
+      <div class="actions"><button class="btn" onclick="showView('home')">← Back to home</button></div>
+    </div>
+    <div class="gnote" id="gNote"></div>
+    <div class="gtable" id="gTable"></div>
+   </div>
+   <div id="homeView">
+    <div class="head">
+      <div>
+        <h1 class="hello">Good evening, Deven</h1>
+        <div class="sub" id="subline"></div>
+      </div>
+      <div class="actions">
+        <div class="src"><span><span class="dot"></span>Brightspace · 4m ago</span><span><span class="dot"></span>Gradescope · 4m ago</span></div>
+        <button class="btn" onclick="toast('Refreshing Brightspace + Gradescope…')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Refresh</button>
+        <button class="btn gold" onclick="toast('In the extension this downloads boilerboard.ics for Google Calendar')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Export to phone</button>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>This week</h2><span class="hint">Click a day to filter your task list</span></div>
+    <div class="week" id="week"></div>
+
+    <div class="section-title"><h2>Courses</h2><span class="hint">Drag ⋮⋮ to reorder · 1 hidden (past semesters)</span></div>
+    <div class="courses" id="courses"></div>
+
+    <div class="section-title"><h2>Announcements</h2><span class="hint" id="annHint"></span></div>
+    <div class="ann" id="ann"></div>
+   </div>
+  </main>
+
+  <aside>
+    <div class="sb-head">
+      <div class="brand"><div class="mark">B</div><span>BoilerBoard</span></div>
+      <div class="sb-tools" style="display:flex;gap:2px"></div>
+      <button class="icon-btn collapse" title="Collapse sidebar" onclick="document.getElementById('app').classList.toggle('collapsed')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+    <div class="sb-body">
+      <div class="streak"><div class="flame">🔥</div><div><div class="n num">13 days</div><div class="t">without missing a deadline</div></div></div>
+      <div class="stats">
+        <div class="stat"><div class="v num" id="statDone">0</div><div class="l">done this week</div></div>
+        <div class="stat"><div class="v num">94%</div><div class="l">on-time this semester</div></div>
+      </div>
+
+      <div class="rings-wrap">
+        <div class="rings">
+          <svg width="132" height="132" viewBox="0 0 132 132" id="ringsvg"></svg>
+          <div class="c"><div><div class="p num" id="ringPct">0%</div><div class="f" id="ringFrac">0/0</div></div></div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="tl-head"><h3>Tasks</h3></div>
+      <div class="filters" id="filters"></div>
+      <div class="row-opt">
+        <label onclick="state.hideDone=!state.hideDone;render()"><span class="switch" id="hideSw"></span>Hide completed</label>
+        <span id="dueSoon"></span>
+      </div>
+      <div class="dayfilter" id="dayfilter"><span id="dayfilterTxt"></span><button onclick="state.day=null;render()">Clear ✕</button></div>
+      <div id="tasklist"></div>
+
+      <div class="addbox" id="addbox">
+        <button class="addbtn" onclick="openAdd()">+ Add a task</button>
+        <form class="addform" onsubmit="addTask(event)">
+          <input class="field" id="aTitle" placeholder="e.g., Email UC3M housing office" required>
+          <div class="row">
+            <select class="field" id="aCourse"></select>
+            <select class="field" id="aPrio"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option></select>
+          </div>
+          <input class="field" id="aDue" type="datetime-local" value="2026-11-18T17:00" required>
+          <div class="row"><button class="btn gold" type="submit" style="flex:1;justify-content:center">Add task</button><button class="btn" type="button" onclick="document.getElementById('addbox').classList.remove('open')">Cancel</button></div>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="orig">
+    <div class="orig-wrap">
+      <div class="w"><h3>My Courses</h3><div class="g"><div></div><div></div><div></div><div></div><div></div><div></div></div></div>
+      <div class="w"><h3>Announcements</h3><div style="height:60px;background:#eef1f5;border-radius:4px"></div></div>
+      <div class="w"><h3>Work To Do</h3><div style="height:80px;background:#eef1f5;border-radius:4px"></div></div>
+      <p style="color:#6b6f73;font-family:Arial;font-size:13px;margin:4px 0 0">This stands in for Brightspace's normal homepage. Flip the switch in the top bar to go back to BoilerBoard.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Grade predictor modal -->
+<div class="scrim" id="scrim" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="m-head">
+      <div class="band" id="mBand"></div>
+      <div><h3 id="mTitle"></h3><div class="s" id="mSub"></div></div>
+      <button class="icon-btn x" onclick="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="m-body">
+      <div class="summary summary4">
+        <div class="sbox"><div class="l">Brightspace shows</div><div class="v num" id="mBs" style="color:var(--muted)"></div></div>
+        <div class="sbox"><div class="l">Your real grade</div><div class="v num" id="mCur"></div></div>
+        <div class="sbox"><div class="l">Projected (what-ifs)</div><div class="v num" id="mProj"></div></div>
+        <div class="sbox"><div class="l">What do I need?</div><div class="targets" id="mTargets"></div><div class="need" id="mNeed"></div></div>
+      </div>
+      <div class="modebar">
+        <div class="seg" id="modeSeg"></div>
+        <span class="help" id="modeHelp"></span>
+      </div>
+      <div class="cats" id="mCats"></div>
+      <div class="m-foot">
+        <div class="keyl"><span><i style="background:var(--surface2);border:1px solid var(--border2)"></i>Posted by professor</span><span><i style="background:rgba(207,185,145,.25);border:1px solid var(--accent)"></i>Your entered score</span><span><i style="border:1px solid var(--danger);background:rgba(240,101,79,.08)"></i>Posted as 0</span><span><i style="border:1px dashed var(--accent-hi);background:rgba(218,170,0,.08)"></i>What-if</span><span><i style="background:var(--surface3)"></i><s>Dropped</s></span></div>
+        <div style="display:flex;gap:8px"><button class="btn" onclick="resetWhatIf()">Reset what-ifs</button><button class="btn" onclick="toast('Scheme saved · Brightspace grades still update automatically')">Save scheme</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings popover -->
+<div class="pop" id="pop">
+  <h4>Settings preview</h4>
+  <div class="grp">Accent</div>
+  <div class="swatches" id="swatches"></div>
+  <div class="grp">Features</div>
+  <div class="prow">Keep Brightspace session alive <span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+  <div class="grp">Notifications</div>
+  <div class="prow">3 days before <span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+  <div class="prow">24 hours before <span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+  <div class="prow">1 hour before <span class="switch on" onclick="this.classList.toggle('on')"></span></div>
+</div>
+
+<div class="pop" id="cedit" style="width:280px"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const NOW = new Date(2026,10,16,21,32);
+const D = (mo,day,h=23,m=59)=>new Date(2026,mo,day,h,m);
+const N = (day,h,m)=>D(10,day,h,m);
+const WEEK_START = new Date(2026,10,16), WEEK_END = new Date(2026,10,22,23,59,59);
+
+const courses = [
+  {id:'362', nick:'ECE 36200', full:'Microprocessor Systems & Interfacing', color:'#DAAA00',
+    links:[['Gradescope','https://www.gradescope.com'],['Piazza','https://piazza.com'],['Lab manual','#']],
+    cats:[{n:'Pre-labs',w:10,drop:2,s:[100,100,90,80,100,100,95,100,100,null,null,null]},{n:'Labs',w:25,drop:0,s:[95,98,100,92,96,100,90,null,null]},{n:'Homework',w:15,drop:0,s:[90,88,94,null]},{n:'Midterm 1',w:15,drop:0,s:[86]},{n:'Midterm 2',w:15,drop:0,s:[null]},{n:'Final',w:20,drop:0,s:[null]}]},
+  {id:'368', nick:'ECE 36800', full:'Data Structures', color:'#4FA3F7',
+    links:[['Gradescope','https://www.gradescope.com'],['Ed','https://edstem.org'],['Syllabus','#']],
+    cats:[{n:'Homework',w:20,drop:1,s:[92,85,100,78,95,88,null,null]},{n:'Labs',w:15,drop:0,s:[100,95,90,100,85,null]},{n:'Projects',w:30,drop:0,s:[88,82,91,null,null]},{n:'Midterms',w:20,drop:0,s:[84,79]},{n:'Final',w:15,drop:0,s:[null]}]},
+  {id:'337', nick:'ECE 33700', full:'ASIC Design Laboratory', color:'#E5534B',
+    links:[['Gradescope','https://www.gradescope.com'],['Lab site','#']],
+    cats:[{n:'Labs',w:50,drop:0,s:[96,94,98,92,95,97,null,null,null]},{n:'Final project',w:30,drop:0,s:[null]},{n:'Quizzes',w:20,drop:1,s:[90,85,100,95,88,null]}]},
+  {id:'265', nick:'MA 26500', full:'Linear Algebra', color:'#3FB68B',
+    links:[['WebAssign','#'],['Syllabus','#']],
+    cats:[{n:'Homework',w:15,drop:2,s:[85,90,70,95,80,88,75,null,null]},{n:'Quizzes',w:15,drop:1,s:[80,75,90,70,85,null]},{n:'Exam 1',w:20,drop:0,s:[78]},{n:'Exam 2',w:20,drop:0,s:[84]},{n:'Final',w:30,drop:0,s:[null]}]},
+  {id:'217', nick:'COM 21700', full:'Science Writing & Presentation', color:'#A77BF3',
+    links:[['Syllabus','#']],
+    // Professor hasn't updated the gradebook: several items posted as 0. Deven entered his real scores for most.
+    cats:[{n:'Speeches',w:40,drop:0,s:[96,0,null],me:[null,94,null]},{n:'Writing',w:30,drop:0,s:[0,0,null],me:[95,92,null]},{n:'Participation',w:10,drop:0,s:[100]},{n:'Discussions',w:20,drop:0,s:[100,0,0,95,null],me:[null,100,null,null,null]}]},
+];
+courses.forEach(c=>c.cats.forEach(k=>{k.wi=k.s.map(()=>null);k.me=k.me||k.s.map(()=>null)}));
+const PROF_UPDATE={'217':[[0,1,97],[1,0,96],[1,1,90],[3,1,100],[3,2,100]]};
+let gNoteMsg=null;
+const C = Object.fromEntries(courses.map(c=>[c.id,c]));
+C.me = {id:'me', nick:'Personal', color:'#C9C5BC'};
+
+let tid=0;
+const T=(course,title,type,src,due,opts={})=>({id:++tid,course,title,type,src,due,done:false,prio:2,auto:false,...opts});
+const tasks=[
+  T('368','Lab 9 report','assignment','GS',N(15,23,59),{lateUntil:N(17,23,59),prio:3}),
+  T('265','Quiz 7','quiz','BS',N(16,8,0),{done:true,auto:true}),
+  T('337','Reading quiz 9','quiz','BS',N(16,9,0),{done:true,auto:true}),
+  T('217','Peer review 3','discussion','BS',N(16,12,0),{done:true,auto:true}),
+  T('362','Lab 10 checkoff','assignment','GS',N(16,17,0),{done:true,auto:true}),
+  T('362','Pre-lab 11','quiz','BS',N(16,23,59),{prio:3}),
+  T('337','HW 10','assignment','GS',N(17,23,59)),
+  T('265','Quiz 8','quiz','BS',N(17,10,0)),
+  T('368','Project 4 milestone','assignment','GS',N(18,23,59),{prio:3}),
+  T('217','Persuasive speech outline','discussion','BS',N(18,17,0),{prio:1}),
+  T('362','Midterm 2','exam','BS',N(19,20,0),{prio:3}),
+  T('265','HW 11','assignment','BS',N(19,23,59)),
+  T('me','Email UC3M housing office','manual','M',N(20,17,0),{prio:3}),
+  T('217','Discussion: data visualization','discussion','BS',N(20,23,59),{prio:1}),
+  T('337','Lab 8 write-up','assignment','GS',N(22,23,59)),
+  T('368','HW 9','assignment','GS',N(21,23,59)),
+  T('265','HW 12','assignment','BS',N(24,23,59)),
+  T('368','Project 5','assignment','GS',D(11,1)),
+  T('217','Final speech','event','BS',D(11,4,9,30),{prio:3}),
+  T('337','Final project demo','event','BS',D(11,9,14,0),{prio:3}),
+];
+
+const anns=[
+  {c:'362',t:'Midterm 2 room + allowed materials',b:'Midterm 2 is Thursday at 8 PM in ELLT 116. One double-sided handwritten note sheet allowed. Practice exam solutions are posted under Content → Exams.',ago:'2h ago',read:false},
+  {c:'368',t:'Lab 9 late window extended',b:'Because of the Gradescope outage Sunday night, Lab 9 late submissions are accepted until Tuesday 11:59 PM with no penalty.',ago:'5h ago',read:false},
+  {c:'265',t:'Office hours moved this week',b:'Wednesday office hours move to MATH 215 from 3–5 PM. Quiz 8 covers sections 5.1–5.3.',ago:'Yesterday',read:true},
+  {c:'337',t:'Final project teams due Friday',b:'Submit your team of two through the Brightspace group signup by Friday. Unmatched students will be paired randomly.',ago:'2d ago',read:true},
+];
+
+const state={src:'all',hideDone:false,day:null,blur:false};
+
+/* ---------- helpers ---------- */
+const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+const startToday=new Date(2026,10,16), tomorrow=new Date(2026,10,17);
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtTime=d=>{let h=d.getHours(),m=d.getMinutes(),ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
+const fmtDay=d=>`${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dueLabel(t){
+  const ms=t.due-NOW;
+  if(t.done) return {txt:fmtDay(t.due).slice(0,3)+' '+fmtTime(t.due),cls:''};
+  if(ms<0) return {txt:'Overdue',cls:'late'};
+  const h=Math.floor(ms/36e5), m=Math.floor(ms%36e5/6e4);
+  if(ms<24*36e5) return {txt:h?`${h}h ${m}m left`:`${m}m left`,cls:'soon'};
+  if(ms<7*24*36e5) return {txt:`${DOW[t.due.getDay()]} ${fmtTime(t.due)}`,cls:''};
+  return {txt:`${MON[t.due.getMonth()]} ${t.due.getDate()}`,cls:''};
+}
+const typeIcon={assignment:'📄',quiz:'✏️',exam:'🎯',discussion:'💬',event:'📅',manual:'✔️'};
+const typeName={assignment:'Assignment',quiz:'Quiz',exam:'Exam',discussion:'Discussion',event:'Event',manual:'Task'};
+
+/* ---------- grades ---------- */
+const SCALE=[['A',93],['A-',90],['B+',87],['B',83],['B-',80],['C+',77],['C',73],['C-',70],['D',60],['F',0]];
+const letter=p=>SCALE.find(([,c])=>p>=c)[0];
+const letterColor=l=>l[0]==='A'?'#4CC38A':l[0]==='B'?'#DAAA00':l[0]==='C'?'#F0A04F':'#F0654F';
+// Your entered score wins while Brightspace has nothing (or a 0); a real posted grade always wins.
+const usesMe=(k,i)=>k.me[i]!=null&&(k.s[i]==null||k.s[i]===0);
+const eff=(k,i)=>usesMe(k,i)?k.me[i]:k.s[i];
+function catAvg(k,mode,fill){ // mode: 'bs' (raw Brightspace) | 'cur' | 'proj' | 'solve'
+  let vals=k.s.map((v,i)=>{
+    if(mode==='bs') return v;
+    const e=eff(k,i);
+    if(e!=null) return e;
+    if(mode!=='cur' && k.wi[i]!=null) return k.wi[i];
+    if(mode==='solve') return fill;
+    return null;
+  }).filter(v=>v!=null);
+  if(!vals.length) return null;
+  if(k.drop && vals.length>k.drop){vals=[...vals].sort((a,b)=>a-b).slice(k.drop)}
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+function courseGrade(c,mode='cur',fill=0){
+  let sw=0,sum=0;
+  c.cats.forEach(k=>{const a=catAvg(k,mode,fill);if(a!=null){sw+=+k.w;sum+=k.w*a}});
+  return sw?sum/sw:0;
+}
+function droppedIdx(k){
+  const graded=k.s.map((v,i)=>[eff(k,i)!=null?eff(k,i):k.wi[i],i]).filter(([v])=>v!=null);
+  if(!k.drop||graded.length<=k.drop) return new Set();
+  return new Set(graded.sort((a,b)=>a[0]-b[0]).slice(0,k.drop).map(x=>x[1]));
+}
+function solveNeeded(c,target){
+  const hasOpen=c.cats.some(k=>k.s.some((v,i)=>eff(k,i)==null&&k.wi[i]==null));
+  if(!hasOpen) return {state:'none'};
+  const g=x=>courseGrade(c,'solve',x);
+  if(g(0)>=target) return {state:'locked'};
+  if(g(120)<target) return {state:'impossible'};
+  let lo=0,hi=120;for(let i=0;i<40;i++){const mid=(lo+hi)/2;g(mid)>=target?hi=mid:lo=mid}
+  return {state:'need',x:hi};
+}
+
+/* ---------- render ---------- */
+function bucketOf(t){
+  if(t.done && t.due<startToday) return null;
+  if(!t.done && t.due<NOW) return 'Overdue';
+  if(sameDay(t.due,NOW)) return 'Today';
+  if(sameDay(t.due,tomorrow)) return 'Tomorrow';
+  if(t.due<=WEEK_END) return 'This week';
+  return 'Later';
+}
+function render(){
+  const visible=tasks.filter(t=>
+    (state.src==='all'||t.src===state.src) &&
+    !(state.hideDone&&t.done) &&
+    (!state.day||sameDay(t.due,state.day)));
+  const order=['Overdue','Today','Tomorrow','This week','Later'];
+  const groups=Object.fromEntries(order.map(o=>[o,[]]));
+  visible.forEach(t=>{const b=state.day?(!t.done&&t.due<NOW?'Overdue':'Today'):bucketOf(t);if(b)groups[b].push(t)});
+  let html='';
+  order.forEach(o=>{
+    const list=groups[o].sort((a,b)=>(a.done-b.done)||(b.prio-a.prio)||(a.due-b.due));
+    if(!list.length) return;
+    const label=state.day&&o==='Today'?fmtDay(state.day):o;
+    html+=`<div class="bucket ${o==='Overdue'?'overdue':''}"><h5>${label}<span class="ct">${list.filter(t=>!t.done).length}</span></h5>`;
+    list.forEach(t=>{
+      const c=C[t.course], dl=dueLabel(t);
+      html+=`<div class="task ${t.done?'done':''}" style="--cc:${c.color}">
+        <button class="chk" onclick="toggleDone(${t.id})" title="Mark done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M5 12l5 5L20 7"/></svg></button>
+        <div><div class="tt">${typeIcon[t.type]} ${esc(t.title)}</div>
+          <div class="tm"><span class="cn">${c.nick}</span><span class="tag ${t.src.toLowerCase()}">${t.src==='BS'?'BRIGHTSPACE':t.src==='GS'?'GRADESCOPE':'MANUAL'}</span>${t.done&&t.auto?'<span class="auto">✓ submitted</span>':''}</div>
+          ${t.lateUntil&&!t.done?`<div class="late-note">Late submission open until ${DOW[t.lateUntil.getDay()]} ${fmtTime(t.lateUntil)}</div>`:''}
+        </div>
+        <div class="right"><span class="due ${dl.cls}">${dl.txt}</span><button class="prio p${t.prio}" title="Priority: ${['','Low','Medium','High'][t.prio]} (click to change)" onclick="cyclePrio(${t.id})"><i></i><i></i><i></i></button></div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('tasklist').innerHTML=html||'<div class="empty">Nothing here. Enjoy it. 🎉</div>';
+
+  // filters
+  const fs=[['all','All'],['BS','Brightspace'],['GS','Gradescope'],['M','Manual']];
+  document.getElementById('filters').innerHTML=fs.map(([k,l])=>`<button class="fchip ${state.src===k?'on':''}" onclick="state.src='${k}';render()">${l}</button>`).join('');
+  document.getElementById('hideSw').classList.toggle('on',state.hideDone);
+  const df=document.getElementById('dayfilter');df.classList.toggle('show',!!state.day);
+  if(state.day) document.getElementById('dayfilterTxt').textContent='Showing '+fmtDay(state.day);
+
+  // counts
+  const soon=tasks.filter(t=>!t.done&&t.due>=NOW&&t.due-NOW<=48*36e5).length;
+  const overdue=tasks.filter(t=>!t.done&&t.due<NOW).length;
+  document.getElementById('subline').innerHTML=`${fmtDay(NOW).replace(/^(\w+)/,'$1day').replace('Monday','Monday,')} · <b>${soon} due in the next 48 hours</b>${overdue?` · <span class="warn">${overdue} overdue</span>`:''}`;
+  document.getElementById('dueSoon').textContent=`${soon} due in 48h`;
+  document.title=`(${soon}) BoilerBoard — Homepage Mockup`;
+
+  renderWeek();renderRings();renderCourses();
+}
+function renderWeek(){
+  const wk=document.getElementById('week');let h='';
+  let max=1;const days=[...Array(7)].map((_,i)=>new Date(2026,10,16+i));
+  const per=days.map(d=>tasks.filter(t=>sameDay(t.due,d)));
+  per.forEach(l=>max=Math.max(max,l.length));
+  days.forEach((d,i)=>{
+    const l=per[i], open=l.filter(t=>!t.done).length;
+    const lvl=open===0?'Clear':open/max>0.66?'Heavy':open/max>0.34?'Medium':'Light';
+    h+=`<button class="day ${sameDay(d,NOW)?'today':''} ${state.day&&sameDay(d,state.day)?'sel':''}" onclick="pickDay(${i})">
+      <div class="dn">${DOW[d.getDay()]}${sameDay(d,NOW)?' · today':''}</div><div class="dd">${d.getDate()}</div>
+      <div class="dots">${[...new Set(l.map(t=>t.course))].map(cid=>{const ct=l.filter(t=>t.course===cid),allDone=ct.every(t=>t.done);return `<i class="${allDone?'d':''}" style="background:${C[cid].color}" title="${esc(C[cid].nick+': '+ct.map(t=>t.title).join(', '))}${allDone?' (done)':''}"></i>`}).join('')}</div>
+      <div class="load"><b style="width:${open/max*100}%"></b></div></button>`;
+  });
+  wk.innerHTML=h;
+}
+function renderRings(){
+  const wk=tasks.filter(t=>t.due>=WEEK_START&&t.due<=WEEK_END);
+  const parts=[['All',wk,'var(--accent-hi)'],['Brightspace',wk.filter(t=>t.src==='BS'),'#F0B35A'],['Gradescope',wk.filter(t=>t.src==='GS'),'#7FD1C2']];
+  const R=[60,46,32];let svg='';
+  parts.forEach(([,l,col],i)=>{
+    const c=2*Math.PI*R[i], f=l.length?l.filter(t=>t.done).length/l.length:0;
+    svg+=`<circle cx="66" cy="66" r="${R[i]}" stroke="${col}" stroke-opacity=".16" stroke-width="10"/>
+          <circle cx="66" cy="66" r="${R[i]}" stroke="${col}" stroke-width="10" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}"/>`;
+  });
+  document.getElementById('ringsvg').innerHTML=svg;
+  const done=wk.filter(t=>t.done).length;
+  document.getElementById('ringPct').textContent=Math.round(done/wk.length*100)+'%';
+  document.getElementById('ringFrac').textContent=`${done}/${wk.length} this week`;
+  document.getElementById('statDone').textContent=done;
+  document.getElementById('legend').innerHTML='<div class="wk">Nov 16 – 22</div>'+parts.map(([n,l,col])=>`<div><i style="background:${col}"></i>${n}<span class="lv num">${l.filter(t=>t.done).length}/${l.length}</span></div>`).join('');
+}
+function renderCourses(){
+  document.getElementById('courses').innerHTML=courses.map(c=>{
+    const nxt=tasks.filter(t=>t.course===c.id&&!t.done).sort((a,b)=>a.due-b.due)[0];
+    const dl=nxt?dueLabel(nxt):null;
+    const openCt=tasks.filter(t=>t.course===c.id&&!t.done&&t.due>=NOW&&t.due<=WEEK_END).length;
+    return `<div class="card">
+      <div class="band" style="background:${c.color}"></div>
+      <div class="body">
+        <div class="top"><div style="min-width:0"><div class="nick" style="color:${c.color}">${esc(c.nick)}</div><div class="full">${c.full}</div></div><div style="display:flex;gap:2px;align-items:center"><button class="icon-btn" style="width:28px;height:28px" title="Rename / recolor" onclick="editCourse('${c.id}',event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><span class="grip" title="Drag to reorder">⋮⋮</span></div></div>
+        <div class="next" style="border-top:0;padding-top:0">Next up${nxt?` · <span class="due ${dl.cls}">${dl.txt}</span>`:''}<b>${nxt?typeIcon[nxt.type]+' '+esc(nxt.title):'Nothing due 🎉'}</b></div>
+        <div class="next">${openCt?`${openCt} due this week`:'Nothing else this week'}</div>
+        <div class="links"><button class="chip pred" onclick="openModal('${c.id}')">Grades</button>${c.links.map(([l,u])=>`<a class="chip" href="${u}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>
+      </div></div>`;
+  }).join('');
+  const unread=anns.filter(a=>!a.read).length;
+  document.getElementById('annHint').textContent=`${unread} unread`;
+  document.getElementById('ann').innerHTML=anns.map((a,i)=>{const c=C[a.c];return `<div class="ann-item ${a.read?'read':''}">
+    <div class="bar" style="background:${c.color}"></div>
+    <div><div class="meta"><span style="color:${c.color};font-weight:600">${c.nick}</span><span>${a.ago}</span>${a.read?'':'<span class="new">New</span>'}</div><h4>${esc(a.t)}</h4><p>${esc(a.b)}</p></div>
+    <a class="open" href="#" onclick="anns[${i}].read=true;renderCourses();return false">Open ↗</a></div>`}).join('');
+}
+
+/* ---------- actions ---------- */
+function toggleDone(id){const t=tasks.find(x=>x.id===id);t.done=!t.done;t.auto=false;render()}
+function cyclePrio(id){const t=tasks.find(x=>x.id===id);t.prio=t.prio%3+1;render()}
+function pickDay(i){const d=new Date(2026,10,16+i);state.day=state.day&&sameDay(state.day,d)?null:d;render()}
+function showView(v){
+  document.body.classList.toggle('grades',v==='grades');
+  document.getElementById('navHome').classList.toggle('on',v!=='grades');
+  document.getElementById('navGrades').classList.toggle('on',v==='grades');
+  if(v==='grades') renderGrades();
+  window.scrollTo(0,0);
+}
+function renderGrades(){
+  const n=document.getElementById('gNote');
+  if(gNoteMsg){n.className='gnote ok';n.innerHTML=gNoteMsg}
+  else{
+    const pending=courses.filter(c=>c.cats.some(k=>k.s.some((v,i)=>usesMe(k,i))));
+    n.className='gnote';
+    n.innerHTML=`<span>ℹ️</span><span>${pending.map(c=>c.nick).join(', ')||'No courses'} ${pending.length===1?'has':'have'} scores you entered while waiting on the professor. <button class="chip" style="margin-left:6px" onclick="simulateProf()">Demo: simulate COM 21700 professor posting grades</button></span>`;
+  }
+  let h=`<div class="grow h"><span></span><span>Course</span><span>Brightspace shows</span><span>Your real grade</span><span>Status</span><span></span></div>`;
+  courses.forEach(c=>{
+    const bs=courseGrade(c,'bs'),cur=courseGrade(c,'cur'),L=letter(cur);
+    let selfN=0,zeroN=0;c.cats.forEach(k=>k.s.forEach((v,i)=>{if(usesMe(k,i))selfN++;else if(v===0)zeroN++}));
+    h+=`<div class="grow"><span class="bar" style="background:${c.color}"></span>
+      <div><div style="font-weight:600;color:${c.color}">${c.nick}</div><div style="font-size:12px;color:var(--muted)">${c.full}</div></div>
+      <span class="bsv num ${cur-bs>5?'low':''}">${bs.toFixed(1)}%</span>
+      <span class="gv num">${cur.toFixed(1)}% <span class="let" style="font-size:13px;padding:2px 8px;border-radius:7px;background:${letterColor(L)}22;color:${letterColor(L)}">${L}</span></span>
+      <div class="badges">${selfN?`<span class="badge self">${selfN} entered by you</span>`:''}${zeroN?`<span class="badge zero">${zeroN} posted as 0</span>`:''}${!selfN&&!zeroN?'<span class="badge">Up to date</span>':''}</div>
+      <button class="btn" onclick="openModal('${c.id}')">Open</button></div>`;
+  });
+  document.getElementById('gTable').innerHTML=h;
+}
+function simulateProf(){
+  const c=C['217'];let replaced=0;
+  PROF_UPDATE['217'].forEach(([ci,i,v])=>{const k=c.cats[ci];if(k.me[i]!=null)replaced++;k.s[i]=v;k.me[i]=null});
+  gNoteMsg=`<span>✅</span><span><b>COM 21700:</b> your professor posted 5 grades. ${replaced} of your entered scores were replaced with the official ones. Brightspace and your real grade now match.</span>`;
+  renderGrades();if(document.getElementById('scrim').classList.contains('show'))renderModal();
+  toast('Brightspace update detected: COM 21700 grades posted');
+}
+function toggleOriginal(){const o=document.body.classList.toggle('original');document.getElementById('origSw').classList.toggle('on',!o);document.getElementById('origLbl').textContent=o?'Original Brightspace':'BoilerBoard'}
+function openAdd(){document.getElementById('addbox').classList.add('open');document.getElementById('aTitle').focus()}
+function addTask(e){
+  e.preventDefault();
+  const due=new Date(document.getElementById('aDue').value);
+  if(isNaN(due)) return;
+  tasks.push(T(document.getElementById('aCourse').value,document.getElementById('aTitle').value,'manual','M',due,{prio:+document.getElementById('aPrio').value}));
+  e.target.reset();document.getElementById('aDue').value='2026-11-18T17:00';document.getElementById('aPrio').value='2';
+  document.getElementById('addbox').classList.remove('open');render();toast('Task added');
+}
+document.getElementById('aCourse').innerHTML=[C.me,...courses].map(c=>`<option value="${c.id}">${c.nick}</option>`).join('');
+
+let tt;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2400)}
+
+/* ---------- settings ---------- */
+const ACCENTS=[['Old Gold','#CFB991','#DAAA00','#141108'],['Rush','#E8C55A','#F2B705','#141108'],['Steel','#AFC3D6','#6FA8DC','#081018'],['Field','#9AD5B0','#3FB68B','#06140c']];
+let accentIdx=0;
+function renderSwatches(){document.getElementById('swatches').innerHTML=ACCENTS.map((a,i)=>`<button class="sw ${i===accentIdx?'on':''}" title="${a[0]}" style="background:linear-gradient(135deg,${a[1]},${a[2]})" onclick="setAccent(${i})"></button>`).join('')}
+function setAccent(i){accentIdx=i;const a=ACCENTS[i],r=document.documentElement.style;r.setProperty('--accent',a[1]);r.setProperty('--accent-hi',a[2]);r.setProperty('--accent-ink',a[3]);renderSwatches();render()}
+function togglePop(e){e.stopPropagation();document.getElementById('pop').classList.toggle('show')}
+document.addEventListener('click',e=>{const p=document.getElementById('pop');if(p.classList.contains('show')&&!p.contains(e.target))p.classList.remove('show')});
+renderSwatches();
+
+/* ---------- course name / color editor ---------- */
+const PALETTE=['#DAAA00','#F0B35A','#E5534B','#F06FA8','#A77BF3','#4FA3F7','#38C5D8','#3FB68B','#9BCB4C','#C9C5BC'];
+courses.forEach(c=>{c.origNick=c.nick;c.origColor=c.color});
+let editing=null;
+function editCourse(id,ev){
+  ev.stopPropagation();editing=C[id];
+  const p=document.getElementById('cedit'),r=ev.currentTarget.getBoundingClientRect();
+  p.style.top=Math.min(r.bottom+8,window.innerHeight-300)+'px';p.style.left=Math.max(12,Math.min(r.right-280,window.innerWidth-292))+'px';p.style.right='auto';
+  renderEditor();p.classList.add('show');document.getElementById('ceName').focus();
+}
+function renderEditor(){
+  const c=editing;
+  document.getElementById('cedit').innerHTML=`<h4>Customize course</h4>
+    <div class="grp" style="margin-top:4px">Display name</div>
+    <input class="field" id="ceName" value="${esc(c.nick)}" maxlength="24" oninput="editing.nick=this.value||editing.origNick;render()">
+    <div style="font-size:11.5px;color:var(--dim);margin-top:5px">Official: ${c.full}</div>
+    <div class="grp">Color</div>
+    <div class="swatches" style="flex-wrap:wrap">${PALETTE.map(col=>`<button class="sw ${c.color.toLowerCase()===col.toLowerCase()?'on':''}" style="background:${col};width:26px;height:26px" onclick="setCourseColor('${col}')"></button>`).join('')}
+      <label class="sw" title="Custom color" style="width:26px;height:26px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;position:relative"><input type="color" value="${c.color}" oninput="setCourseColor(this.value)" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer"></label></div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn" onclick="editing.nick=editing.origNick;editing.color=editing.origColor;render();renderEditor()">Reset</button><button class="btn gold" onclick="document.getElementById('cedit').classList.remove('show')">Done</button></div>`;
+}
+function setCourseColor(col){editing.color=col;render();document.querySelectorAll('#cedit .swatches .sw').forEach(b=>b.classList.toggle('on',b.style.background&&b.getAttribute('onclick')?.includes(col)))}
+document.addEventListener('click',e=>{const p=document.getElementById('cedit');if(p.classList.contains('show')&&!p.contains(e.target))p.classList.remove('show')});
+
+/* ---------- grade predictor modal ---------- */
+let mc=null,target=93,mode='me';
+function openModal(id){mc=C[id];document.getElementById('scrim').classList.add('show');renderModal()}
+function closeModal(){document.getElementById('scrim').classList.remove('show');renderCourses();if(document.body.classList.contains('grades'))renderGrades()}
+function setMode(m){mode=m;renderModal()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function resetWhatIf(){mc.cats.forEach(k=>k.wi=k.s.map(()=>null));renderModal()}
+function renderModal(){
+  const c=mc;
+  document.getElementById('mBand').style.background=c.color;
+  document.getElementById('mTitle').textContent=`${c.nick} · Grade predictor`;
+  document.getElementById('mSub').textContent=`${c.full} · scheme imported from Brightspace, then edited by you`;
+  const totalW=c.cats.reduce((a,k)=>a+ +k.w,0);
+  document.getElementById('mCats').innerHTML=c.cats.map((k,ci)=>{
+    const dr=droppedIdx(k), avg=catAvg(k,'proj');
+    return `<div class="cat"><div class="cat-top"><span class="name">${k.n}</span>
+      <span class="mini">Weight <input value="${k.w}" onchange="mc.cats[${ci}].w=+this.value||0;renderModal()">%</span>
+      <span class="mini">Drop lowest <input value="${k.drop}" onchange="mc.cats[${ci}].drop=Math.max(0,parseInt(this.value)||0);renderModal()"></span>
+      <span class="cat-avg num">${avg==null?'—':avg.toFixed(1)+'%'}</span></div>
+      <div class="items">${k.s.map((v,i)=>{
+        const e=eff(k,i), self=usesMe(k,i), zero=v===0&&!self;
+        const editable=mode==='me'?(v==null||v===0):(e==null);
+        const cls=[self?'self':zero?'zero':e==null?'wi':'', dr.has(i)?'dropped':'', editable?'edit':''].join(' ');
+        const val=e!=null?e:(k.wi[i]??'');
+        const tip=self?`You entered ${k.me[i]}. Brightspace shows ${v==null?'nothing':'0'}. Replaced automatically when the professor posts.`:zero?'Posted as 0 in Brightspace. Switch to “My actual scores” to enter what you really got.':v!=null?'Posted by your professor':'Not graded yet';
+        return `<div class="item"><label>#${i+1}</label><input class="${cls}" value="${val}" placeholder="—" title="${tip}" ${editable?'':'readonly'} oninput="setScore(${ci},${i},this.value)" onchange="renderModal()"></div>`;
+      }).join('')}</div></div>`;
+  }).join('')+(totalW!==100?`<div class="need"><span class="bad">Weights add up to ${totalW}%</span>; they should total 100%.</div>`:'');
+  document.getElementById('modeSeg').innerHTML=[['me','My actual scores'],['wi','What-if']].map(([m,l])=>`<button class="${mode===m?'on':''}" onclick="setMode('${m}')">${l}</button>`).join('');
+  document.getElementById('modeHelp').textContent=mode==='me'
+    ?'Fill in scores your professor hasn’t posted (or posted as 0). The official grade replaces yours as soon as it shows up.'
+    :'Try hypothetical scores on items you haven’t done yet. These only change “Projected”.';
+  updateSummary();
+}
+function setScore(ci,i,v){const n=parseFloat(v),k=mc.cats[ci];const val=isNaN(n)?null:n;if(mode==='me')k.me[i]=val;else k.wi[i]=val;updateSummary()}
+function updateSummary(){
+  const c=mc,cur=courseGrade(c,'cur'),proj=courseGrade(c,'proj'),bs=courseGrade(c,'bs');
+  document.getElementById('mBs').innerHTML=`${bs.toFixed(2)}%<small style="color:var(--muted)">${letter(bs)}</small>`;
+  document.getElementById('mCur').innerHTML=`${cur.toFixed(2)}%<small>${letter(cur)}</small>`;
+  document.getElementById('mProj').innerHTML=`${proj.toFixed(2)}%<small>${letter(proj)}</small>`;
+  const T2=[['A',93],['A-',90],['B+',87],['B',83],['C',73]];
+  document.getElementById('mTargets').innerHTML=T2.map(([l,v])=>`<button class="tgt ${target===v?'on':''}" onclick="target=${v};updateSummary()">${l} (${v}%)</button>`).join('');
+  const r=solveNeeded(c,target),L=SCALE.find(s=>s[1]===target)[0];
+  const n=document.getElementById('mNeed');
+  if(r.state==='need') n.innerHTML=`You need an average of <b class="num">${r.x.toFixed(1)}%</b> on everything remaining for ${L[0]==='A'?'an':'a'} <b>${L}</b>.${r.x>100?' <span class="bad">Needs extra credit.</span>':''}`;
+  else if(r.state==='locked') n.innerHTML=`<span class="good">${L} locked in</span>, even with zeros on what's left.`;
+  else if(r.state==='impossible') n.innerHTML=`<span class="bad">${L} is out of reach</span>, even with perfect scores.`;
+  else n.innerHTML='Fill in scores for remaining items to see where you land.';
+}
+
+render();
+</script>
+</body>
+</html>

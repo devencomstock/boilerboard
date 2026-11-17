@@ -1,0 +1,28 @@
+# dependencies / build output
+node_modules/
+dist/
+*.zip
+coverage/
+.nyc_output/
+
+# secrets & signing keys (BoilerBoard needs none; never commit any)
+.env*
+*.pem
+*.crx
+*.key
+*.p12
+
+# real account data must never be committed
+data-dumps/
+dumps/
+*.har
+real-*.json
+*.real.json
+screenshots-real/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
