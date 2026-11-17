@@ -60,7 +60,7 @@ still show after it has been fixed.
 | Grade predictor | Grades → Open | Enter scores for items that are ungraded or posted as 0, try what-ifs, pick a target, and ask what you need on everything remaining or on one item (say, the final). **Edit scheme** is where you match the syllabus by hand: category weights or total points, drops, points vs. percent, extra credit, the letter scale, and adding, inserting, reordering or moving categories and items. BoilerBoard does not read syllabi. The **Curve** box adds an announced curve (percentage points, per course) to your real grade, projected grade and "what do I need"; it never changes what Brightspace shows. When the professor posts a real grade it replaces your entry and you get a notice. |
 | Keep-alive | Navbar pill | On by default. See below. |
 | Export to phone | Homepage button | Downloads `boilerboard.ics` with every unfinished deadline. In Google Calendar: Settings → Import & export → Import. |
-| Themes | Navbar gear, or Settings | Old Gold, Rush, Steel, Field. Also restyles Brightspace's navbar and link/button accents. |
+| Styles and accents | Navbar gear, or Settings → Appearance | **Style:** Dark (default), Light (warm off-white, Brightspace's navbar stays light) or Minimal (monochrome, flat; course colors become small dots, no accent). **Accent:** Old Gold, Rush, Steel, Field, used for highlights, Brightspace's navbar and course-page links (Dark and Light). |
 | Your data | Settings | Export JSON, import JSON, delete everything. |
 
 A few rules worth knowing:
@@ -235,7 +235,7 @@ extension/                 the unpacked extension (load this folder)
     ui/                    homepage, sidebar, grades view, navbar tools, shared CSS
     pages/                 side panel and settings pages
 docs/mockup.html           approved design reference
-docs/theme-mockups.html    proposed Light and Minimal themes (static, not shipped)
+docs/theme-mockups.html    design mockups for the Light and Minimal styles (static, not shipped)
 dev/preview.html           development preview (not shipped)
 scripts/                   check-secrets, vendor, make-icons, package, dev-server
 store/                     Chrome Web Store listing material

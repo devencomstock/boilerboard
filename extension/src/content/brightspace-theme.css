@@ -63,9 +63,9 @@ html.bb-on nav.d2l-navigation-s {
   --d2l-color-celestine: var(--bb-accent);
   --d2l-color-celestine-minus-1: var(--bb-accent-soft);
   --d2l-color-mica: var(--bb-nav-border);
-  --d2l-color-gypsum: #232327;
-  --d2l-color-sylvite: #1B1B1E;
-  --d2l-color-regolith: #1B1B1E;
+  --d2l-color-gypsum: var(--bb-nav-gypsum, #232327);
+  --d2l-color-sylvite: var(--bb-nav-sylvite, #1B1B1E);
+  --d2l-color-regolith: var(--bb-nav-sylvite, #1B1B1E);
   --d2l-branding-primary-color: var(--bb-accent);
 }
 html.bb-on nav.d2l-navigation-s a.d2l-navigation-s-link,
@@ -115,4 +115,19 @@ html.bb-sb-open body, html.bb-sb-rail body { transition: margin-right .25s cubic
 @media print { #bb-sidebar-host, #bb-navtools-host { display: none !important; } html.bb-on body { margin-right: 0 !important; } }
 
 /* ---------- replaced homepage ---------- */
-#bb-home-host { display: block; min-height: calc(100vh - 110px); background: #0B0B0C; }
+#bb-home-host { display: block; min-height: calc(100vh - 110px); background: var(--bb-page-bg, #0B0B0C); }
+
+/* ---------- styles (Settings → Appearance → Style) ---------- */
+/* Light: Brightspace's navbar stays light, with the accent; the homepage background matches. */
+html.bb-on[data-bb-style="light"] {
+  --bb-nav-bg: #FFFFFF; --bb-nav-bg-2: #F6F4EF; --bb-nav-text: #1C1A16; --bb-nav-muted: #6A655B;
+  --bb-nav-border: #E3DED3; --bb-nav-gypsum: #E8E3D9; --bb-nav-sylvite: #F2EFE8;
+  --bb-page-bg: #F6F4EF;
+}
+html.bb-on[data-bb-style="light"] nav.d2l-navigation-s { --d2l-color-celestine: var(--bb-accent-on-light); --d2l-color-celestine-minus-1: var(--bb-accent-on-light); }
+/* Minimal: dark navbar, monochrome (no accent). */
+html.bb-on[data-bb-style="minimal"] {
+  --bb-nav-bg: #101011; --bb-nav-bg-2: #131314; --bb-nav-text: #ECECEA; --bb-nav-muted: #8F8F8B;
+  --bb-nav-border: #242427; --bb-page-bg: #101011;
+  --bb-accent: #ECECEA; --bb-accent-soft: #ECECEA; --bb-accent-on-light: #3A3A3C;
+}

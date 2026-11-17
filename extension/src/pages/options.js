@@ -3,6 +3,7 @@
 import { createStore } from '../ui/store.js';
 import { h, clear, fill, icon, toast, download } from '../ui/dom.js';
 import { THEMES, applyTheme } from '../ui/themes.js';
+import { stylePicker } from '../ui/style-picker.js';
 import { exportAll, importAll, deleteAll, syncWarning, local, CACHE_KEYS, isExtension } from '../lib/storage.js';
 import { ago } from '../lib/time.js';
 import { EXAM_SCHEDULE } from '../lib/exam-schedule-data.js';
@@ -59,7 +60,7 @@ function debugPanel(model) {
 
 function render() {
   const { model, user, demo } = store.state; const s = user.settings;
-  applyTheme(document.documentElement, s.theme);
+  applyTheme(document.documentElement, s.theme, s.style);
   const version = isExtension ? chrome.runtime.getManifest().version : 'dev';
   fill(app, 
     h('div', { class: 'brand', style: { marginBottom: '10px' } }, h('div', { class: 'mark' }, 'B'), h('span', null, 'BoilerBoard')),
@@ -67,7 +68,9 @@ function render() {
     h('p', { class: 'lead' }, 'Free, no accounts, no upsells. Everything stays on this device.'),
     warning ? h('div', { class: 'warnbox' }, warning.reason) : null,
 
-    card('Appearance', 'Accent color for BoilerBoard and for Brightspace’s navbar and course pages.',
+    card('Appearance', 'Style is the overall look. The accent color is used for highlights, Brightspace’s navbar and course pages (Minimal stays monochrome).',
+      stylePicker(s.style, (k) => store.setSetting({ style: k })),
+      h('div', { class: 'desc', style: { margin: '14px 0 8px' } }, 'Accent color'),
       h('div', { class: 'swatches' }, Object.entries(THEMES).map(([key, t]) =>
         h('button', { class: `sw ${s.theme === key ? 'on' : ''}`, title: t.name, 'aria-label': `${t.name} accent`, 'aria-pressed': String(s.theme === key), style: { background: `linear-gradient(135deg, ${t.accent}, ${t.hi})`, width: '44px', height: '44px' }, onclick: () => store.setSetting({ theme: key }) }))),
       h('div', { class: 'desc', style: { marginTop: '8px', marginBottom: '0' } }, `Current: ${(THEMES[s.theme] || THEMES.gold).name}`)),

@@ -53,7 +53,7 @@ export function chunkString(str, limit = SYNC_ITEM_LIMIT, keyLen = 16) {
 export function defaultUser() {
   return {
     settings: {
-      theme: 'gold', keepAlive: true, notify: { d3: true, h24: true, h1: true }, demo: false,
+      theme: 'gold', style: 'dark', keepAlive: true, notify: { d3: true, h24: true, h1: true }, demo: false,
       sidebarCollapsed: false, hideDone: false, original: false, examSchedule: true, tourDone: false,
     },
     // courses[id] = { nick, color, hidden (true|false|undefined=auto), links: [[label,url]], gsId }

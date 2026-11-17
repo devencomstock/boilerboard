@@ -2,6 +2,7 @@
 // shortcut, the BoilerBoard ↔ original homepage switch, and a quick settings popover.
 import { h, clear, fill, icon } from './dom.js';
 import { THEMES } from './themes.js';
+import { stylePicker } from './style-picker.js';
 import { send } from '../lib/messages.js';
 
 export function createNavTools(wrap, store, { onGrades = null, onToggleOriginal = null, isHome = () => true, keepAlive = () => 'active' } = {}) {
@@ -19,6 +20,8 @@ export function createNavTools(wrap, store, { onGrades = null, onToggleOriginal 
     const s = store.state.user.settings;
     fill(pop, 
       h('h4', null, 'Quick settings'),
+      h('div', { class: 'grp' }, 'Style'),
+      stylePicker(s.style, (k) => store.setSetting({ style: k }), true),
       h('div', { class: 'grp' }, 'Accent'),
       h('div', { class: 'swatches' }, Object.entries(THEMES).map(([key, t]) =>
         h('button', { class: `sw ${s.theme === key ? 'on' : ''}`, title: t.name, 'aria-label': `${t.name} accent`, 'aria-pressed': String(s.theme === key), style: { background: `linear-gradient(135deg, ${t.accent}, ${t.hi})` }, onclick: () => store.setSetting({ theme: key }) }))),

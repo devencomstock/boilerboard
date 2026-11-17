@@ -9,5 +9,5 @@ html.bb-home-on footer.d2l-footer,
 html.bb-home-pending .d2l-page-bg,
 html.bb-home-on .d2l-page-bg { display: none !important; }
 html.bb-home-pending, html.bb-home-on,
-html.bb-home-pending body, html.bb-home-on body { background: #0B0B0C !important; }
+html.bb-home-pending body, html.bb-home-on body { background: var(--bb-page-bg, #0B0B0C) !important; }
 html:not(.bb-home-on) #bb-home-host { display: none !important; }

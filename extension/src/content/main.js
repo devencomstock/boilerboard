@@ -44,9 +44,10 @@ export async function start() {
   const hosts = [];
   const syncTheme = () => {
     const t = settings().theme || 'gold';
-    for (const el of [de, ...hosts]) applyTheme(el, t);
+    const st = settings().style || 'dark';
+    for (const el of [de, ...hosts]) applyTheme(el, t, st);
     de.setAttribute('data-bb-theme', t);
-    mirror('bb.theme', t); mirror('bb.original', settings().original ? '1' : null);
+    mirror('bb.theme', t); mirror('bb.style', st === 'dark' ? null : st); mirror('bb.original', settings().original ? '1' : null);
     const ids = homeIds(); if (ids.length) mirror('bb.homeIds', ids.join(','));
   };
 

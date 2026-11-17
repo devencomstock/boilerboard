@@ -9,6 +9,10 @@
   html, body { margin: 0; background: #0B0B0C; }
   body { margin-right: 380px; transition: margin-right .25s; }
   body.rail { margin-right: 48px; }
+  html:has(body[data-bb-style="light"]), body[data-bb-style="light"] { background: #F6F4EF; }
+  body[data-bb-style="light"] #nav { background: #fff; border-color: #E3DED3; color: #6A655B; }
+  html:has(body[data-bb-style="minimal"]), body[data-bb-style="minimal"] { background: #101011; }
+  body[data-bb-style="minimal"] #nav { background: #101011; border-color: #242427; }
   body.shot { margin-right: 380px; }
   #nav { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #000; border-bottom: 1px solid #2A2A2F; color: #A19D94; font: 500 14px "BB Inter", system-ui, sans-serif; }
   #nav b { color: #F3F1EB; } #nav .sp { margin-left: auto; }
@@ -31,11 +35,11 @@
   import { applyTheme } from '../extension/src/ui/themes.js';
 
   const q = new URLSearchParams(location.search);
-  await saveSection('settings', { ...defaultUser().settings, demo: true, theme: q.get('theme') || 'gold' });
+  await saveSection('settings', { ...defaultUser().settings, demo: true, theme: q.get('theme') || 'gold', style: q.get('style') || 'dark', tourDone: q.get('tour') !== '1' });
   const store = await createStore();
   const hosts = ['home', 'side', 'tools'].map((id) => document.getElementById(id));
-  const theme = () => hosts.forEach((el) => applyTheme(el, store.state.user.settings.theme));
-  theme(); store.subscribe(theme);
+  const theme = () => { hosts.forEach((el) => applyTheme(el, store.state.user.settings.theme, store.state.user.settings.style)); document.body.dataset.bbStyle = store.state.user.settings.style || 'dark'; };
+  store.subscribe(theme);
 
   const home = mountShadow(hosts[0]);
   const api = createHome(home.wrap, store);
@@ -44,6 +48,7 @@
   store.subscribe(() => document.body.classList.toggle('rail', !!store.state.user.settings.sidebarCollapsed));
   const tools = mountShadow(hosts[2]);
   createNavTools(tools.wrap, store, { onGrades: () => api.openGrades(), onToggleOriginal: () => store.setSetting({ original: !store.state.user.settings.original }) });
+  theme();
   if (q.get('view') === 'grades') api.openGrades();
   if (q.get('course')) api.openCourseGrades(q.get('course'));
   window.bb = { store, api };

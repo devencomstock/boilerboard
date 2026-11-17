@@ -5,11 +5,12 @@
 (() => {
   if (window.top !== window) return;
   const de = document.documentElement;
-  let homeIds = []; let original = false; let theme = null;
+  let homeIds = []; let original = false; let theme = null; let style = null;
   try {
     homeIds = (localStorage.getItem('bb.homeIds') || '').split(',').filter(Boolean);
     original = localStorage.getItem('bb.original') === '1';
     theme = localStorage.getItem('bb.theme');
+    style = localStorage.getItem('bb.style');
   } catch { /* storage blocked: fall through with defaults */ }
   const path = location.pathname.replace(/\/+$/, '');
   // Replace ONLY the landing homepages: /d2l/home, and /d2l/home/{id} where id is the organization
@@ -18,6 +19,7 @@
   const isHome = path === '/d2l/home' || (!!m && homeIds.includes(m[1]));
   de.classList.add('bb-on');
   if (theme) de.setAttribute('data-bb-theme', theme);
+  if (style === 'light' || style === 'minimal') de.setAttribute('data-bb-style', style);
   if (!isHome) return;
   de.classList.add('bb-is-home');
   if (original) return;
