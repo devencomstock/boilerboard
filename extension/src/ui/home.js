@@ -2,7 +2,7 @@
 // Grades never appear here; they live only in the Grades view (./grades.js).
 import { h, clear, fill, icon, TYPE_ICON, toast, download } from './dom.js';
 import { dueLabel, weekStrip, countDueSoon, countOverdue, isPastEvent, bucketOf, upcomingExams } from '../lib/tasks.js';
-import { DOW, HOUR, fmtLongDate, fmtDay, fmtTime, ago, greeting, weekEnd, sameDay, startOfDay, addDays, toLocalInput } from '../lib/time.js';
+import { DOW, HOUR, fmtLongDate, fmtDay, fmtShortDate, fmtTime, ago, greeting, weekStart, weekEnd, sameDay, startOfDay, addDays, toLocalInput } from '../lib/time.js';
 import { PALETTE, PERSONAL, NICK_MAX } from '../lib/model.js';
 import { makeSanitizer } from '../lib/sanitize.js';
 import { send } from '../lib/messages.js';
@@ -50,8 +50,22 @@ export function createHome(wrap, store) {
   }
 
   // ------------------------------------------------------------ week strip
+  const WEEK_MIN = -4; const WEEK_MAX = 26;
+  function weekTitle(now) {
+    const off = store.ui.weekOffset;
+    const start = addDays(weekStart(now), 7 * off);
+    const name = off === 0 ? 'This week' : off === 1 ? 'Next week' : off === -1 ? 'Last week' : `Week of ${fmtShortDate(start)}`;
+    const go = (to) => store.setUi({ weekOffset: Math.max(WEEK_MIN, Math.min(WEEK_MAX, to)), day: null });
+    return h('div', { class: 'section-title' },
+      h('div', { class: 'wknav' },
+        h('h2', { title: `${fmtShortDate(start)} – ${fmtShortDate(addDays(start, 6))}` }, name),
+        h('button', { class: 'icon-btn sm', title: 'Previous week', 'aria-label': 'Previous week', disabled: off <= WEEK_MIN, onclick: () => go(off - 1) }, icon('chevron-left', 15)),
+        h('button', { class: 'icon-btn sm', title: 'Next week', 'aria-label': 'Next week', disabled: off >= WEEK_MAX, onclick: () => go(off + 1) }, icon('chevron-right', 15)),
+        off !== 0 ? h('button', { class: 'chip', onclick: () => go(0) }, 'Back to this week') : null),
+      h('span', { class: 'hint' }, 'Click a day to filter your task list'));
+  }
   function week(model, now) {
-    const days = weekStrip(model.tasks, now);
+    const days = weekStrip(model.tasks, now, store.ui.weekOffset);
     return h('div', { class: 'week' }, days.map((d) => {
       const date = new Date(d.day); const selected = store.ui.day !== null && sameDay(store.ui.day, d.day);
       return h('button', { class: `day ${d.isToday ? 'today' : ''} ${selected ? 'sel' : ''}`, 'aria-pressed': String(selected),
@@ -61,7 +75,8 @@ export function createHome(wrap, store) {
         h('div', { class: 'dd' }, String(date.getDate())),
         h('div', { class: 'dots' }, d.courses.map((c) => {
           const course = model.courseById.get(c.courseId) || PERSONAL;
-          return h('i', { class: c.allDone ? 'd' : '', style: { background: course.personal ? '#8B8780' : course.color }, title: `${course.nick}: ${c.titles.join(', ')}${c.allDone ? ' (done)' : ''}` });
+          const col = course.personal ? '#8B8780' : course.color;
+          return h('i', { class: c.allDone ? 'd' : '', style: { background: col, color: col }, title: `${course.nick}: ${c.titles.join(', ')}${c.allDone ? ' (done)' : ''}` });
         })),
         h('div', { class: 'load' }, h('b', { style: { width: `${Math.round(d.load * 100)}%` } })));
     }));
@@ -245,7 +260,7 @@ export function createHome(wrap, store) {
       notices.slice(0, 2).map((n) => h('div', { class: 'banner' }, icon('circle-check', 15),
         h('span', { class: 'grow1' }, `${(model.courseById.get(String(n.courseId)) || { nick: 'A course' }).nick}: your professor posted grades. Open Grades to see what changed.`),
         h('button', { class: 'btn sm', onclick: () => store.setUi({ view: 'grades' }) }, 'Open Grades'))),
-      h('div', { class: 'section-title' }, h('h2', null, 'This week'), h('span', { class: 'hint' }, 'Click a day to filter your task list')),
+      weekTitle(now),
       week(model, now),
       h('div', { class: 'section-title' }, h('h2', null, 'Exams'),
         h('span', { class: 'hint' }, h('button', { onclick: (e) => { e.stopPropagation(); openExamForm(e.currentTarget); } }, '+ add an exam date'))),

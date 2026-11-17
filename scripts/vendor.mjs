@@ -44,7 +44,7 @@ const ICONS = [
   'grip-vertical', 'external-link', 'plus', 'check', 'info', 'circle-check', 'trash-2', 'eye-off', 'eye',
   'arrow-left', 'link', 'download', 'upload', 'graduation-cap', 'bell', 'party-popper', 'pin',
   'log-in', 'triangle-alert', 'clock', 'megaphone', 'rotate-ccw', 'panel-right', 'bug', 'shield-check',
-  'arrow-up', 'arrow-down',
+  'arrow-up', 'arrow-down', 'chevron-left',
 ];
 const out = {};
 for (const name of ICONS) {

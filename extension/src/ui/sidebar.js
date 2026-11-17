@@ -48,17 +48,28 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
     const kind = h('select', { class: 'field', style: { flex: '0 0 84px' }, 'aria-label': 'Task or exam', title: 'Exams show up in the countdown on your homepage',
       onchange: (e) => { const ex = e.target.value === 'exam'; submit.textContent = ex ? 'Add exam' : 'Add task'; title.placeholder = ex ? 'e.g., Midterm 2' : 'e.g., Email advisor about spring schedule'; } },
     h('option', { value: 'task', selected: true }, 'Task'), h('option', { value: 'exam' }, 'Exam'));
+    const until = h('input', { class: 'field', type: 'date', hidden: true, 'aria-label': 'Repeat until', title: 'Last day it repeats' });
+    const repeat = h('select', { class: 'field', 'aria-label': 'Repeat', title: 'Repeat this task every week until a date',
+      onchange: (e) => {
+        until.hidden = e.target.value === '0';
+        if (!until.hidden && !until.value) until.value = toLocalInput(addDays(new Date(due.value).getTime() || Date.now(), 7 * 12)).slice(0, 10);
+      } },
+    h('option', { value: '0', selected: true }, 'Does not repeat'), h('option', { value: '7' }, 'Every week until'), h('option', { value: '14' }, 'Every 2 weeks until'));
     const close = () => { addOpen = false; box.classList.remove('open'); };
     const form = h('form', { class: 'addform', onsubmit: async (e) => {
       e.preventDefault();
       const when = new Date(due.value).getTime();
       if (!title.value.trim() || !Number.isFinite(when)) return;
       const exam = kind.value === 'exam';
-      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value), exam });
-      title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; kind.value = 'task'; kind.dispatchEvent(new Event('change')); close();
-      toast(wrap, exam ? 'Exam added' : 'Task added');
+      const every = Number(repeat.value);
+      const last = every && until.value ? new Date(`${until.value}T23:59:59`).getTime() : NaN;
+      if (every && !(last > when)) { toast(wrap, 'Pick a “repeat until” date after the first due date'); return; }
+      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value), exam, repeat: every ? { every, until: last } : null });
+      title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; kind.value = 'task'; kind.dispatchEvent(new Event('change'));
+      repeat.value = '0'; until.value = ''; until.hidden = true; close();
+      toast(wrap, every ? `Added, repeating every ${every === 7 ? 'week' : '2 weeks'}` : exam ? 'Exam added' : 'Task added');
     } },
-      title, h('div', { class: 'row' }, course, prio), h('div', { class: 'row' }, kind, due),
+      title, h('div', { class: 'row' }, course, prio), h('div', { class: 'row' }, kind, due), h('div', { class: 'row' }, repeat, until),
       h('div', { class: 'row' },
         submit,
         h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancel')));
@@ -127,12 +138,13 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
         h('div', { class: 'tm' },
           h('span', { class: 'cn' }, c.nick),
           h('span', { class: `tag ${t.source.toLowerCase()}` }, SOURCE_NAME[t.source]),
+          t.repeats ? h('span', { class: 'auto' }, icon('refresh-cw', 10), t.repeats === 7 ? 'weekly' : 'every 2 weeks') : null,
           t.done && t.auto ? h('span', { class: 'auto' }, icon('check', 10), 'submitted') : null),
         note ? h('div', { class: 'late-note' }, icon('clock', 11), note) : null),
       h('div', { class: 'right' },
         h('span', { class: `due ${dl.cls}` }, dl.text),
         h('div', { class: 'row' },
-          t.source === 'M' ? h('button', { class: 'mini-btn', title: 'Delete this task', 'aria-label': `Delete ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('trash-2', 13)) : null,
+          t.source === 'M' ? h('button', { class: 'mini-btn', title: t.repeats ? 'Delete this repeating task (every occurrence)' : 'Delete this task', 'aria-label': `Delete ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('trash-2', 13)) : null,
           h('button', { class: `prio p${t.prio}`, title: `Priority: ${PRIO_NAME[t.prio]} (click to change)`, 'aria-label': `Priority ${PRIO_NAME[t.prio]}, click to change`, onclick: () => store.cyclePrio(t.id) }, h('i'), h('i'), h('i')))));
   }
 

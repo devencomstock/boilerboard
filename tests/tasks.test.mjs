@@ -160,3 +160,25 @@ test('exam countdowns: upcoming exams only, soonest first, calendar-day labels',
   assert.deepEqual(upcomingExams(tasks, now).map((x) => [x.task.id, x.text]), [['e', 'Today'], ['b', 'Tomorrow'], ['a', 'in 4 days']]);
   assert.equal(countdownLabel(now + 30 * D, now).days, 30);
 });
+
+test('week strip can show another week', () => {
+  const now = new Date(2026, 10, 16, 12, 0).getTime(); // Monday
+  const next = T.weekStrip([{ id: 'x', courseId: 'c', title: 'HW', due: addDays(now, 8), done: false, type: 'assignment' }], now, 1);
+  assert.equal(next.length, 7);
+  assert.equal(next[0].day, addDays(weekStart(now), 7));
+  assert.equal(next.filter((d) => d.total).length, 1);
+  assert.equal(next.some((d) => d.isToday), false);
+  assert.equal(T.weekStrip([], now).some((d) => d.isToday), true);
+});
+
+test('repeating tasks: one occurrence per week, same local time, capped, own ids', () => {
+  const due = new Date(2026, 9, 20, 17, 0).getTime(); // Oct 20, before the Nov 1 clock change
+  const occ = T.occurrences({ id: 'm:a', due, rep: 7, until: new Date(2026, 10, 10, 23, 59).getTime() });
+  assert.deepEqual(occ.map(([id]) => id), ['m:a', 'm:a@1', 'm:a@2', 'm:a@3']);
+  assert.ok(occ.every(([, d]) => new Date(d).getHours() === 17 && new Date(d).getDay() === new Date(due).getDay()));
+  assert.equal(T.occurrences({ id: 'm:b', due, rep: 14, until: due + 28 * DAY + HOUR }).length, 3);
+  assert.deepEqual(T.occurrences({ id: 'm:c', due }), [['m:c', due]]);
+  assert.deepEqual(T.occurrences({ id: 'm:d', due, rep: 3, until: due + 90 * DAY }), [['m:d', due]]); // unknown interval: no repeat
+  assert.equal(T.occurrences({ id: 'm:e', due, rep: 7, until: due + 9000 * DAY }).length, T.MAX_REPEATS);
+  assert.equal(T.seriesId('m:a@3'), 'm:a'); assert.equal(T.seriesId('m:a'), 'm:a');
+});

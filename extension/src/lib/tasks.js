@@ -173,8 +173,8 @@ export function weekProgress(tasks, now) {
 }
 
 /** Per-day summary for the week strip: one dot per course, plus relative load. */
-export function weekStrip(tasks, now) {
-  const s = weekStart(now);
+export function weekStrip(tasks, now, offsetWeeks = 0) {
+  const s = addDays(weekStart(now), 7 * offsetWeeks);
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const day = addDays(s, i);
     const list = tasks.filter((t) => sameDay(t.due, day));
@@ -205,3 +205,26 @@ export function upcomingExams(tasks, now, limit = 8) {
   return tasks.filter((t) => t.type === 'exam' && t.due >= now).sort((a, b) => a.due - b.due).slice(0, limit)
     .map((t) => ({ task: t, ...countdownLabel(t.due, now) }));
 }
+
+// ------------------------------------------------------------- repeating personal tasks
+
+export const MAX_REPEATS = 60;
+export const REPEAT_DAYS = [7, 14];
+
+/**
+ * A manual task { id, due, rep?: 7|14, until?: ms } → [[taskId, due], …], one per occurrence.
+ * The first keeps the task's own id; later ones are "<id>@<n>", so each week is checked off
+ * separately. Same local time every week, even across a daylight-saving change.
+ */
+export function occurrences(m) {
+  if (!REPEAT_DAYS.includes(m.rep) || !Number.isFinite(m.until)) return [[m.id, m.due]];
+  const out = [];
+  for (let n = 0; n < MAX_REPEATS; n++) {
+    const due = addDays(m.due, m.rep * n);
+    if (n > 0 && due > m.until) break;
+    out.push([n ? `${m.id}@${n}` : m.id, due]);
+  }
+  return out;
+}
+/** The stored task an occurrence id belongs to. */
+export function seriesId(taskId) { return String(taskId).split('@')[0]; }

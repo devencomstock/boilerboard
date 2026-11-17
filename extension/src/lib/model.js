@@ -1,6 +1,6 @@
 // Turns cached source data + my edits into the view model every screen renders from.
 // Pure: no chrome.*, no DOM. Used by the homepage, sidebar, side panel and service worker.
-import { dedupe } from './tasks.js';
+import { dedupe, occurrences } from './tasks.js';
 import { safeColor, userUrl, cleanLabel } from './sanitize.js';
 import { GRADESCOPE_ORIGIN } from '../config/gradescope-selectors.js';
 
@@ -155,7 +155,9 @@ export function buildModel({ cache, user, now }) {
   const merged = dedupe(raw);
   for (const m of user.tasks.manual || []) {
     const courseId = m.courseId && (visible.has(String(m.courseId)) || courseById.has(String(m.courseId))) ? String(m.courseId) : 'me';
-    merged.push({ id: m.id, source: 'M', type: m.exam === true ? 'exam' : 'manual', courseId, title: cleanLabel(m.title, 140), due: m.due, lateUntil: null, url: null, submitted: false, basePrio: m.prio });
+    // a repeating task becomes one entry per week, each checked off separately
+    const occ = occurrences(m);
+    for (const [id, due] of occ) merged.push({ id, source: 'M', type: m.exam === true ? 'exam' : 'manual', courseId, title: cleanLabel(m.title, 140), due, lateUntil: null, url: null, submitted: false, basePrio: m.prio, ...(occ.length > 1 ? { repeats: m.rep } : {}) });
   }
   const ov = user.tasks.ov || {};
   const tasks = merged.filter((t) => Number.isFinite(t.due)).map((t) => {
@@ -166,6 +168,7 @@ export function buildModel({ cache, user, now }) {
       lateUntil: t.lateUntil || null, url: t.url || null, submitted: !!t.submitted,
       done: manualDone ? o.d === 1 : !!t.submitted,   // my manual override wins
       auto: !!t.submitted && !manualDone,
+      ...(t.repeats ? { repeats: t.repeats } : {}),
       prio: [1, 2, 3].includes(o.p) ? o.p : ([1, 2, 3].includes(t.basePrio) ? t.basePrio : 2),
     };
   });

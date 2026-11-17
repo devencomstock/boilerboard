@@ -6,6 +6,7 @@ import { send } from '../lib/messages.js';
 import { cleanLabel, safeColor, userUrl } from '../lib/sanitize.js';
 import { NICK_MAX } from '../lib/model.js';
 import { buildIcs } from '../lib/ics.js';
+import { REPEAT_DAYS, seriesId } from '../lib/tasks.js';
 import { importScheme, mergeScheme, buildScores } from '../lib/grades.js';
 
 export async function createStore() {
@@ -13,7 +14,7 @@ export async function createStore() {
   const store = {
     state: await loadState(),
     // view-only state shared by the homepage and sidebar in this tab
-    ui: { source: 'all', day: null, view: 'home', refreshing: false },
+    ui: { source: 'all', day: null, view: 'home', refreshing: false, weekOffset: 0 },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit() { for (const fn of listeners) { try { fn(store); } catch (e) { console.error('[BoilerBoard] render error', e); } } },
   };
@@ -51,15 +52,19 @@ export async function createStore() {
       return save('tasks');
     },
     /** `exam: true` adds an exam date (shown in the homepage countdowns, never "overdue"). */
-    async addTask({ title, courseId, due, prio, exam = false }) {
+    /** `repeat: { every: 7|14, until: ms }` repeats it weekly / every two weeks until that date. */
+    async addTask({ title, courseId, due, prio, exam = false, repeat = null }) {
       const clean = cleanLabel(title, 140);
       if (!clean || !Number.isFinite(due)) return null;
-      user().tasks.manual.push({ id: 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2, ...(exam ? { exam: true } : {}) });
+      const rep = repeat && REPEAT_DAYS.includes(repeat.every) && Number.isFinite(repeat.until) && repeat.until > due ? { rep: repeat.every, until: repeat.until } : {};
+      user().tasks.manual.push({ id: 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2, ...(exam ? { exam: true } : {}), ...rep });
       return save('tasks');
     },
     async deleteTask(taskId) {
-      user().tasks.manual = user().tasks.manual.filter((m) => m.id !== taskId);
-      delete user().tasks.ov[taskId];
+      // deleting any week of a repeating task removes the whole series
+      const base = seriesId(taskId); const ov = user().tasks.ov;
+      user().tasks.manual = user().tasks.manual.filter((m) => m.id !== base);
+      for (const k of Object.keys(ov)) if (k === base || k.startsWith(base + '@')) delete ov[k];
       return save('tasks');
     },
     async markRead(annId) {

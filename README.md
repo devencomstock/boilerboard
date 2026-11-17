@@ -40,13 +40,13 @@ reload any open Brightspace tabs.
 | Feature | Where | Notes |
 | --- | --- | --- |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
-| Week strip | Homepage | One dot per course with something due that day (dimmed once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. |
+| Week strip | Homepage | One dot per course with something due that day (a hollow ring once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
 | Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). |
 | Course cards | Homepage | Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
 | Task sidebar | Every Brightspace page | Streak, stats, weekly rings, task list with filters, hide-completed and add-a-task. Collapse with the arrow (remembered). It is not injected while you are taking a quiz. |
 | Side panel | Any site | Click the BoilerBoard toolbar icon. Same sidebar. |
-| Tasks | Sidebar / side panel | Brightspace assignments, quizzes, discussions and calendar events (exams included), Gradescope assignments, and your manual tasks. Auto-checked when a submission is detected; your manual check/uncheck always wins. |
+| Tasks | Sidebar / side panel | Brightspace assignments, quizzes, discussions and calendar events (exams included), Gradescope assignments, and your manual tasks (one-off, or repeating every week or two until a date; each week is checked off separately, and deleting one deletes the series). Auto-checked when a submission is detected; your manual check/uncheck always wins. |
 | Late windows | Task list | "Late submission open until …" and not counted as missed until that passes. |
 | Badge | Toolbar icon | Unfinished tasks due in the next 48 hours; red if anything is overdue. |
 | Notifications | Desktop | 3 days, 24 hours and 1 hour before a deadline, only if unfinished, never duplicated, each timing switchable. Never include grades. |
