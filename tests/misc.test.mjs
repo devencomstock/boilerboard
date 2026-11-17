@@ -331,3 +331,17 @@ test('normalizeGrades keeps the gradebook type only when it is a known value', (
   assert.equal(normalizeGrades({ objects: [], setup: { GradingSystem: '<b>x</b>' } }).system, null);
   assert.equal(normalizeGrades({ objects: [] }).system, null);
 });
+
+test('exam location and seat: shown on exams only, cleaned, exported to the calendar file', () => {
+  const user = { ...defaultUser(), ...demoUserDefaults(NOW) };
+  const due = NOW + 5 * 24 * 3600 * 1000;
+  user.tasks.manual.push({ id: 'm:ex', title: 'Final', courseId: 'me', due, prio: 3, exam: true }, { id: 'm:task', title: 'Chore', courseId: 'me', due, prio: 2 });
+  user.tasks.ov['m:ex'] = { l: 'ELLT 116', s: 'K14' };
+  user.tasks.ov['m:task'] = { l: 'ELLT 116' };
+  const m = buildModel({ cache: demoCache(NOW), user, now: NOW });
+  const ex = m.tasks.find((t) => t.id === 'm:ex');
+  assert.equal(ex.type, 'exam'); assert.equal(ex.loc, 'ELLT 116'); assert.equal(ex.seat, 'K14');
+  assert.equal(m.tasks.find((t) => t.id === 'm:task').loc, undefined);
+  const ics = buildIcs([ex], () => 'Personal', NOW);
+  assert.match(ics, /LOCATION:ELLT 116 · Seat K14/);
+});

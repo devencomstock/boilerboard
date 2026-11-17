@@ -94,31 +94,40 @@ export function createHome(wrap, store) {
         h('div', { class: 'info' },
           h('div', { class: 'cd num' }, text),
           h('div', { class: 't' }, h('span', { style: { color: c.personal ? 'var(--muted)' : c.color } }, c.nick), ' · ', t.title),
-          h('div', { class: 'when' }, `${fmtDay(t.due)} · ${fmtTime(t.due)}`)),
-        t.source === 'M' ? h('button', { class: 'icon-btn sm', title: 'Remove this exam date', 'aria-label': `Remove ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('x', 13)) : null);
+          h('div', { class: 'when' }, `${fmtDay(t.due)} · ${fmtTime(t.due)}`),
+          t.loc || t.seat ? h('div', { class: 'place' }, [t.loc, t.seat ? `Seat ${t.seat}` : ''].filter(Boolean).join(' · ')) : null),
+        h('div', { class: 'xtools' },
+          h('button', { class: 'icon-btn sm', title: 'Location and seat', 'aria-label': `Location and seat for ${t.title}`, onclick: (e) => { e.stopPropagation(); openExamForm(e.currentTarget, t); } }, icon('pencil', 13)),
+          t.source === 'M' ? h('button', { class: 'icon-btn sm', title: 'Remove this exam date', 'aria-label': `Remove ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('x', 13)) : null));
     }));
   }
-  function openExamForm(anchor) {
+  /** New exam (task = null), or location + seat for an existing one. */
+  function openExamForm(anchor, task = null) {
     closeEditor();
     const r = anchor.getBoundingClientRect();
     const { model } = store.state;
     const title = h('input', { class: 'field', placeholder: 'e.g., Midterm 2', maxlength: 140, required: true, 'aria-label': 'Exam name' });
     const course = h('select', { class: 'field', 'aria-label': 'Course' }, [...model.courses, PERSONAL].map((c) => h('option', { value: c.id }, c.nick)));
     const when = h('input', { class: 'field', type: 'datetime-local', required: true, 'aria-label': 'Exam date and time', value: toLocalInput(addDays(startOfDay(Date.now()), 7) + 18 * HOUR) });
-    const el = h('form', { class: 'pop', role: 'dialog', 'aria-label': 'Add an exam date', style: { width: '292px', top: `${Math.max(12, Math.min(r.bottom + 8, window.innerHeight - 290))}px`, left: `${Math.max(12, Math.min(r.right - 292, window.innerWidth - 304))}px` },
+    const loc = h('input', { class: 'field', placeholder: 'Building + room, e.g., ELLT 116', maxlength: 40, 'aria-label': 'Building and room', value: task?.loc || '' });
+    const seat = h('input', { class: 'field', placeholder: 'Seat, if assigned', maxlength: 16, 'aria-label': 'Seat number', value: task?.seat || '', style: { flex: '0 0 112px' } });
+    const el = h('form', { class: 'pop', role: 'dialog', 'aria-label': task ? 'Exam location and seat' : 'Add an exam date', style: { width: '292px', top: `${Math.max(12, Math.min(r.bottom + 8, window.innerHeight - (task ? 220 : 370)))}px`, left: `${Math.max(12, Math.min(r.right - 292, window.innerWidth - 304))}px` },
       onsubmit: async (e) => {
         e.preventDefault();
+        if (task) { await store.setExamInfo(task.id, { loc: loc.value, seat: seat.value }); closeEditor(); toast(wrap, 'Exam details saved'); return; }
         const due = new Date(when.value).getTime();
         if (!title.value.trim() || !Number.isFinite(due)) return;
-        await store.addTask({ title: title.value, courseId: course.value, due, prio: 3, exam: true });
+        await store.addTask({ title: title.value, courseId: course.value, due, prio: 3, exam: true, loc: loc.value, seat: seat.value });
         closeEditor(); toast(wrap, 'Exam added');
       } },
-    h('h4', null, 'Add an exam date'),
-    h('div', { class: 'grp', style: { marginTop: '4px' } }, 'Course'), course,
-    h('div', { class: 'grp' }, 'Exam'), title,
-    h('div', { class: 'grp' }, 'Date and time'), when,
-    h('div', { class: 'foot' }, h('button', { class: 'btn sm', type: 'button', onclick: closeEditor }, 'Cancel'), h('button', { class: 'btn gold sm', type: 'submit' }, 'Add exam')));
-    editor = { id: null, el, form: true }; layer.appendChild(el); title.focus();
+    h('h4', null, task ? task.title : 'Add an exam date'),
+    task ? null : [h('div', { class: 'grp', style: { marginTop: '4px' } }, 'Course'), course,
+      h('div', { class: 'grp' }, 'Exam'), title,
+      h('div', { class: 'grp' }, 'Date and time'), when],
+    h('div', { class: 'grp', style: task ? { marginTop: '4px' } : {} }, 'Location and seat (optional)'),
+    h('div', { style: { display: 'flex', gap: '8px' } }, loc, seat),
+    h('div', { class: 'foot' }, h('button', { class: 'btn sm', type: 'button', onclick: closeEditor }, 'Cancel'), h('button', { class: 'btn gold sm', type: 'submit' }, task ? 'Save' : 'Add exam')));
+    editor = { id: null, el, form: true }; layer.appendChild(el); (task ? loc : title).focus();
   }
 
   // ------------------------------------------------------------ course cards

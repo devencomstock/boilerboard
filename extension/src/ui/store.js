@@ -7,6 +7,14 @@ import { cleanLabel, safeColor, userUrl } from '../lib/sanitize.js';
 import { NICK_MAX } from '../lib/model.js';
 import { buildIcs } from '../lib/ics.js';
 import { REPEAT_DAYS, seriesId } from '../lib/tasks.js';
+
+// exam location / seat live in the per-task overrides as { l, s }
+function placeInto(ov, id, loc, seat) {
+  const l = cleanLabel(String(loc || ''), 40); const s = cleanLabel(String(seat || ''), 16);
+  const cur = { ...(ov[id] || {}) }; delete cur.l; delete cur.s;
+  if (l) cur.l = l; if (s) cur.s = s;
+  if (Object.keys(cur).length) ov[id] = cur; else delete ov[id];
+}
 import { importScheme, mergeScheme, buildScores, cleanCurve } from '../lib/grades.js';
 
 export async function createStore() {
@@ -53,11 +61,18 @@ export async function createStore() {
     },
     /** `exam: true` adds an exam date (shown in the homepage countdowns, never "overdue"). */
     /** `repeat: { every: 7|14, until: ms }` repeats it weekly / every two weeks until that date. */
-    async addTask({ title, courseId, due, prio, exam = false, repeat = null }) {
+    async addTask({ title, courseId, due, prio, exam = false, repeat = null, loc = '', seat = '' }) {
       const clean = cleanLabel(title, 140);
       if (!clean || !Number.isFinite(due)) return null;
       const rep = repeat && REPEAT_DAYS.includes(repeat.every) && Number.isFinite(repeat.until) && repeat.until > due ? { rep: repeat.every, until: repeat.until } : {};
-      user().tasks.manual.push({ id: 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2, ...(exam ? { exam: true } : {}), ...rep });
+      const id = 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (exam) placeInto(user().tasks.ov, id, loc, seat);
+      user().tasks.manual.push({ id, title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2, ...(exam ? { exam: true } : {}), ...rep });
+      return save('tasks');
+    },
+    /** Where an exam is (building + room) and my seat; both optional, blank clears. */
+    async setExamInfo(taskId, { loc = '', seat = '' }) {
+      placeInto(user().tasks.ov, taskId, loc, seat);
       return save('tasks');
     },
     async deleteTask(taskId) {

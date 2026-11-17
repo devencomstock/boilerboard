@@ -46,8 +46,11 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
     const due = h('input', { class: 'field', type: 'datetime-local', required: true, 'aria-label': 'Due date and time', onchange: (e) => { draft.due = e.target.value; } });
     const submit = h('button', { class: 'btn gold', type: 'submit', style: { flex: '1', justifyContent: 'center' } }, 'Add task');
     const kind = h('select', { class: 'field', style: { flex: '0 0 84px' }, 'aria-label': 'Task or exam', title: 'Exams show up in the countdown on your homepage',
-      onchange: (e) => { const ex = e.target.value === 'exam'; submit.textContent = ex ? 'Add exam' : 'Add task'; title.placeholder = ex ? 'e.g., Midterm 2' : 'e.g., Email advisor about spring schedule'; } },
+      onchange: (e) => { const ex = e.target.value === 'exam'; place.style.display = ex ? '' : 'none'; submit.textContent = ex ? 'Add exam' : 'Add task'; title.placeholder = ex ? 'e.g., Midterm 2' : 'e.g., Email advisor about spring schedule'; } },
     h('option', { value: 'task', selected: true }, 'Task'), h('option', { value: 'exam' }, 'Exam'));
+    const loc = h('input', { class: 'field', placeholder: 'Building + room, e.g., ELLT 116', maxlength: 40, 'aria-label': 'Building and room', style: { minWidth: '0', flex: '1' } });
+    const seat = h('input', { class: 'field', placeholder: 'Seat', maxlength: 16, 'aria-label': 'Seat number', style: { minWidth: '0', flex: '0 0 84px' } });
+    const place = h('div', { class: 'row', style: { display: 'none' } }, loc, seat);
     const until = h('input', { class: 'field', type: 'date', hidden: true, 'aria-label': 'Repeat until', title: 'Last day it repeats' });
     const repeat = h('select', { class: 'field', 'aria-label': 'Repeat', title: 'Repeat this task every week until a date',
       onchange: (e) => {
@@ -64,12 +67,12 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
       const every = Number(repeat.value);
       const last = every && until.value ? new Date(`${until.value}T23:59:59`).getTime() : NaN;
       if (every && !(last > when)) { toast(wrap, 'Pick a “repeat until” date after the first due date'); return; }
-      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value), exam, repeat: every ? { every, until: last } : null });
-      title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; kind.value = 'task'; kind.dispatchEvent(new Event('change'));
+      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value), exam, repeat: every ? { every, until: last } : null, loc: loc.value, seat: seat.value });
+      loc.value = ''; seat.value = ''; title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; kind.value = 'task'; kind.dispatchEvent(new Event('change'));
       repeat.value = '0'; until.value = ''; until.hidden = true; close();
       toast(wrap, every ? `Added, repeating every ${every === 7 ? 'week' : '2 weeks'}` : exam ? 'Exam added' : 'Task added');
     } },
-      title, h('div', { class: 'row' }, course, prio), h('div', { class: 'row' }, kind, due), h('div', { class: 'row' }, repeat, until),
+      title, h('div', { class: 'row' }, course, prio), h('div', { class: 'row' }, kind, due), place, h('div', { class: 'row' }, repeat, until),
       h('div', { class: 'row' },
         submit,
         h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancel')));
@@ -140,6 +143,7 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
           h('span', { class: `tag ${t.source.toLowerCase()}` }, SOURCE_NAME[t.source]),
           t.repeats ? h('span', { class: 'auto' }, icon('refresh-cw', 10), t.repeats === 7 ? 'weekly' : 'every 2 weeks') : null,
           t.done && t.auto ? h('span', { class: 'auto' }, icon('check', 10), 'submitted') : null),
+        t.loc || t.seat ? h('div', { class: 'late-note', style: { color: 'var(--muted)' } }, [t.loc, t.seat ? `Seat ${t.seat}` : ''].filter(Boolean).join(' · ')) : null,
         note ? h('div', { class: 'late-note' }, icon('clock', 11), note) : null),
       h('div', { class: 'right' },
         h('span', { class: `due ${dl.cls}` }, dl.text),

@@ -39,6 +39,7 @@ export function buildIcs(tasks, courseName, now = Date.now()) {
       `SUMMARY:${escapeText(summary)}`,
       `DESCRIPTION:${escapeText(t.url ? `Open: ${t.url}` : 'Added in BoilerBoard')}`,
       ...(t.url ? [`URL:${t.url}`] : []),
+      ...(t.loc || t.seat ? [`LOCATION:${escapeText([t.loc, t.seat ? `Seat ${t.seat}` : ''].filter(Boolean).join(' · '))}`] : []),
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(summary)}`, 'TRIGGER:-PT1H', 'END:VALARM',
       'END:VEVENT',
     );

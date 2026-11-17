@@ -169,6 +169,9 @@ export function buildModel({ cache, user, now }) {
       done: manualDone ? o.d === 1 : !!t.submitted,   // my manual override wins
       auto: !!t.submitted && !manualDone,
       ...(t.repeats ? { repeats: t.repeats } : {}),
+      // where an exam is and my seat, typed in by me (any exam, Brightspace's or my own)
+      ...(t.type === 'exam' && o.l ? { loc: cleanLabel(String(o.l), 40) } : {}),
+      ...(t.type === 'exam' && o.s ? { seat: cleanLabel(String(o.s), 16) } : {}),
       prio: [1, 2, 3].includes(o.p) ? o.p : ([1, 2, 3].includes(t.basePrio) ? t.basePrio : 2),
     };
   });
