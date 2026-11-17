@@ -1,0 +1,249 @@
+// Pure grade math for the Grades view and the per-course predictor.
+//
+// scheme  = { categories: [ { id, name, weight, drop, mode: 'percent'|'points', ec?: bool,
+//                             items: [ { id, bs: <Brightspace grade id>|null, name, max, ec?: bool } ] } ],
+//             scale: [[letter, minPercent], …], removed: [bs ids the user deleted], edited: bool }
+// scores  = { [itemId]: { bs: points|null, me: points|null, wi: points|null, bsAtEntry?: points|null } }
+//
+// Modes:
+//   'bs'    raw Brightspace values, zeros included        → "Brightspace shows"
+//   'cur'   official grade, or my entered score while Brightspace has nothing / a 0 → "Your real grade"
+//   'proj'  'cur' plus what-if scores                     → "Projected"
+//   'solve' 'proj' plus `fill` percent on everything still empty (used by the target solver)
+
+export const DEFAULT_SCALE = [['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['B-', 80], ['C+', 77], ['C', 73], ['C-', 70], ['D', 60], ['F', 0]];
+export const TARGETS = [['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['C', 73]];
+
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+export function letter(pct, scale = DEFAULT_SCALE) {
+  if (!isNum(pct)) return '—';
+  const sorted = [...scale].sort((a, b) => b[1] - a[1]);
+  const hit = sorted.find(([, min]) => pct >= min);
+  return hit ? hit[0] : sorted[sorted.length - 1][0];
+}
+export function letterColor(l) {
+  return l[0] === 'A' ? '#4CC38A' : l[0] === 'B' ? '#DAAA00' : l[0] === 'C' ? '#F0A04F' : '#F0654F';
+}
+
+/** My entry counts only while Brightspace has no grade, or a 0. A real posted grade always wins. */
+export function usesMine(s) { return !!s && isNum(s.me) && (!isNum(s.bs) || s.bs === 0); }
+export function effective(s) { return usesMine(s) ? s.me : (s && isNum(s.bs) ? s.bs : null); }
+export function isPostedZero(s) { return !!s && s.bs === 0 && !usesMine(s); }
+
+function valueFor(item, s, mode, fill) {
+  if (mode === 'bs') return s && isNum(s.bs) ? s.bs : null;
+  const e = effective(s);
+  if (e !== null) return e;
+  if (mode !== 'cur' && s && isNum(s.wi)) return s.wi;
+  if (mode === 'solve') return (fill / 100) * item.max;
+  return null;
+}
+
+/** Items of a category that currently count, after dropping the lowest N. Returns { used, dropped:Set<id> }. */
+function selectItems(cat, scores, mode, fill) {
+  const graded = [];
+  for (const item of cat.items) {
+    if (item.ec || !(item.max > 0)) continue;
+    const v = valueFor(item, scores[item.id], mode, fill);
+    if (v !== null) graded.push({ item, v, pct: (v / item.max) * 100 });
+  }
+  const dropped = new Set();
+  const n = Math.max(0, Math.floor(cat.drop || 0));
+  if (n && graded.length > n) {
+    [...graded].sort((a, b) => a.pct - b.pct).slice(0, n).forEach((g) => dropped.add(g.item.id));
+  }
+  return { used: graded.filter((g) => !dropped.has(g.item.id)), dropped };
+}
+
+/** Category average in percent, or null if nothing in it has a score yet. */
+export function categoryAverage(cat, scores, mode = 'cur', fill = 0) {
+  const { used } = selectItems(cat, scores, mode, fill);
+  // Extra-credit items add to the numerator only.
+  const bonus = cat.items.filter((i) => i.ec).map((item) => ({ item, v: valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill) }))
+    .filter((b) => b.v !== null);
+  if (!used.length) return null;
+  if (cat.mode === 'points') {
+    const den = used.reduce((a, g) => a + g.item.max, 0);
+    const num = used.reduce((a, g) => a + g.v, 0) + bonus.reduce((a, b) => a + b.v, 0);
+    return den ? (num / den) * 100 : null;
+  }
+  const bonusPct = bonus.reduce((a, b) => a + (b.item.max > 0 ? (b.v / b.item.max) * 100 : b.v), 0);
+  return (used.reduce((a, g) => a + g.pct, 0) + bonusPct) / used.length;
+}
+
+/** Ids of items currently being dropped (for display: uses actual + what-if scores). */
+export function droppedItems(cat, scores) { return selectItems(cat, scores, 'proj', 0).dropped; }
+
+/** Weighted course grade in percent, or null when there is nothing to grade yet. */
+export function courseGrade(scheme, scores, mode = 'cur', fill = 0) {
+  let weightSum = 0; let sum = 0; let any = false;
+  for (const cat of scheme.categories) {
+    const w = Number(cat.weight) || 0;
+    const avg = categoryAverage(cat, scores, mode, fill);
+    if (avg === null) continue;
+    any = true;
+    sum += w * avg;
+    if (!cat.ec) weightSum += w; // an extra-credit category adds points without adding weight
+  }
+  if (!any || !weightSum) return null;
+  return sum / weightSum;
+}
+
+export function totalWeight(scheme) {
+  return scheme.categories.filter((c) => !c.ec).reduce((a, c) => a + (Number(c.weight) || 0), 0);
+}
+
+/** True if any non-extra-credit item still has no actual or what-if score. */
+export function hasOpenItems(scheme, scores) {
+  return scheme.categories.some((c) => c.items.some((i) => !i.ec && i.max > 0 && effective(scores[i.id]) === null && !isNum(scores[i.id]?.wi)));
+}
+
+/**
+ * What average do I need on everything remaining to reach `target` percent?
+ *   { state: 'none' }                 nothing left to fill in
+ *   { state: 'locked' }               reached even with zeros on what's left
+ *   { state: 'need', x }              need x% on average (x ≤ 100)
+ *   { state: 'extra', x }             only reachable with extra credit (100 < x ≤ 120)
+ *   { state: 'impossible' }           out of reach
+ */
+export function solveNeeded(scheme, scores, target) {
+  if (!hasOpenItems(scheme, scores)) return { state: 'none' };
+  const g = (x) => courseGrade(scheme, scores, 'solve', x) ?? 0;
+  if (g(0) >= target) return { state: 'locked' };
+  if (g(120) < target) return { state: 'impossible' };
+  let lo = 0; let hi = 120;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (g(mid) >= target) hi = mid; else lo = mid; }
+  const x = Math.round(hi * 100) / 100;
+  return { state: x > 100 ? 'extra' : 'need', x };
+}
+
+/** Counts for the overview badges. */
+export function entryStats(scheme, scores) {
+  let mine = 0; let zeros = 0;
+  for (const c of scheme.categories) for (const i of c.items) {
+    const s = scores[i.id];
+    if (usesMine(s)) mine++; else if (isPostedZero(s)) zeros++;
+  }
+  return { mine, zeros };
+}
+
+/** The four headline numbers. */
+export function summary(scheme, scores) {
+  return {
+    bs: courseGrade(scheme, scores, 'bs'),
+    real: courseGrade(scheme, scores, 'cur'),
+    projected: courseGrade(scheme, scores, 'proj'),
+  };
+}
+
+// ------------------------------------------------------------- Brightspace import / refresh
+
+const uid = () => 'u' + Math.random().toString(36).slice(2, 9);
+
+/**
+ * Build a starting scheme from normalized Brightspace grade data:
+ *   bs = { categories: [{id,name,weight,maxPoints,drop}], items: [{id,name,max,categoryId,bonus,weight,excluded}], weighted }
+ * Weighted gradebooks keep Brightspace's weights; points gradebooks get weights
+ * proportional to each category's total points.
+ */
+export function importScheme(bs, prev = null) {
+  const items = (bs?.items || []).filter((i) => !i.excluded);
+  const catDefs = [...(bs?.categories || [])];
+  const loose = items.filter((i) => !catDefs.some((c) => String(c.id) === String(i.categoryId)));
+  const cats = catDefs.map((c) => ({ def: c, items: items.filter((i) => String(i.categoryId) === String(c.id)) }));
+  if (loose.length) {
+    // Brightspace allows grade items outside any category: each becomes its own row.
+    for (const i of loose) cats.push({ def: { id: 'item-' + i.id, name: i.name, weight: i.weight ?? null, maxPoints: i.max, drop: 0 }, items: [i] });
+  }
+  const weighted = bs?.weighted ?? cats.some((c) => isNum(c.def.weight) && c.def.weight > 0);
+  const points = (c) => c.items.filter((i) => !i.bonus).reduce((a, i) => a + (Number(i.max) || 0), 0) || Number(c.def.maxPoints) || 0;
+  const totalPts = cats.reduce((a, c) => a + points(c), 0) || 1;
+  const categories = cats.filter((c) => c.items.length).map((c) => ({
+    id: 'bs-' + c.def.id,
+    name: c.def.name,
+    weight: weighted ? round2(Number(c.def.weight) || 0) : round2((points(c) / totalPts) * 100),
+    drop: Number(c.def.drop) || 0,
+    mode: 'points',
+    items: c.items.map((i) => ({ id: 'bs-' + i.id, bs: String(i.id), name: i.name, max: Number(i.max) > 0 ? Number(i.max) : 100, ...(i.bonus ? { ec: true } : {}) })),
+  }));
+  return { categories, scale: prev?.scale || DEFAULT_SCALE.map((r) => [...r]), removed: [], edited: false };
+}
+
+/**
+ * Brightspace grades refreshed: update what Brightspace owns but keep my scheme edits.
+ * Until the user edits the scheme it simply tracks Brightspace. After that we only add
+ * newly created grade items (to their category, else "New from Brightspace") and refresh
+ * names/max points of untouched items.
+ */
+export function mergeScheme(scheme, bs) {
+  if (!scheme || !scheme.edited) return importScheme(bs, scheme);
+  const fresh = importScheme(bs, scheme);
+  const out = structuredClone(scheme);
+  const known = new Set(out.categories.flatMap((c) => c.items.map((i) => i.bs)).filter(Boolean));
+  const removed = new Set(out.removed || []);
+  for (const fc of fresh.categories) {
+    for (const fi of fc.items) {
+      if (known.has(fi.bs) || removed.has(fi.bs)) continue;
+      let target = out.categories.find((c) => c.id === fc.id);
+      if (!target) {
+        target = out.categories.find((c) => c.id === 'bs-new');
+        if (!target) { target = { id: 'bs-new', name: 'New from Brightspace', weight: 0, drop: 0, mode: 'points', items: [] }; out.categories.push(target); }
+      }
+      target.items.push(fi);
+    }
+  }
+  return out;
+}
+
+/** Combine Brightspace values and my stored entries into the `scores` map the math uses. */
+export function buildScores(scheme, bsValues = {}, entries = {}) {
+  const scores = {};
+  for (const c of scheme.categories) for (const i of c.items) {
+    const v = i.bs ? bsValues[i.bs] : null;
+    let bs = null;
+    if (v && isNum(v.num)) {
+      // Brightspace reports points against its own denominator; rescale if I changed max points.
+      bs = isNum(v.den) && v.den > 0 && v.den !== i.max ? (v.num / v.den) * i.max : v.num;
+    }
+    const e = entries[i.id] || {};
+    scores[i.id] = { bs, me: isNum(e.me) ? e.me : null, wi: isNum(e.wi) ? e.wi : null, bsAtEntry: e.bsAtEntry ?? null };
+  }
+  return scores;
+}
+
+/**
+ * Brightspace posted new grades: wherever a real (non-zero) official grade now exists,
+ * it wins and my entry is cleared. Returns the cleaned entries plus counts for the notice
+ * ("professor posted 5 grades, 3 of your entries replaced").
+ *   prevBs / nextBs: { [bsId]: {num, den} } before and after the refresh.
+ */
+export function reconcileEntries(scheme, entries, prevBs = {}, nextBs = {}) {
+  const out = { ...entries };
+  let posted = 0; let replaced = 0;
+  const real = (v) => !!v && isNum(v.num) && v.num !== 0;
+  for (const c of scheme.categories) for (const i of c.items) {
+    if (!i.bs) continue;
+    const before = prevBs[i.bs]; const after = nextBs[i.bs];
+    const e = out[i.id];
+    const newlyPosted = real(after) && (!real(before) || before.num !== after.num);
+    if (newlyPosted && (!before || !real(before))) posted++;
+    if (e && isNum(e.me) && real(after)) {
+      // bsAtEntry remembers what Brightspace showed when I typed my score (nothing, or 0).
+      replaced++;
+      const { me, bsAtEntry, ...rest } = e; // eslint-disable-line no-unused-vars
+      if (Object.keys(rest).length) out[i.id] = rest; else delete out[i.id];
+    }
+  }
+  return { entries: out, posted, replaced };
+}
+
+export function gradeNotice(courseName, posted, replaced) {
+  if (!posted && !replaced) return null;
+  const n = Math.max(posted, replaced);
+  return `${courseName}: professor posted ${n} grade${n === 1 ? '' : 's'}, ${replaced} of your entr${replaced === 1 ? 'y' : 'ies'} replaced.`;
+}
+
+export function round2(n) { return Math.round(n * 100) / 100; }
+export function fmtPct(n, digits = 1) { return isNum(n) ? `${n.toFixed(digits)}%` : '—'; }
+export { uid as newId };

@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as G from '../extension/src/lib/grades.js';
+
+const near = (a, b, eps = 0.01) => assert.ok(Math.abs(a - b) < eps, `${a} is not close to ${b}`);
+// helper: categories as [name, weight, drop, [scores…]] with items out of 100
+function make(cats, opts = {}) {
+  const scheme = { categories: [], scale: G.DEFAULT_SCALE };
+  const scores = {};
+  cats.forEach(([name, weight, drop, vals, extra = {}], ci) => {
+    const items = vals.map((v, i) => {
+      const id = `c${ci}i${i}`; const o = typeof v === 'object' && v !== null ? v : { bs: v };
+      scores[id] = { bs: o.bs ?? null, me: o.me ?? null, wi: o.wi ?? null };
+      return { id, bs: id, name: `${name} ${i + 1}`, max: o.max ?? 100, ...(o.ec ? { ec: true } : {}) };
+    });
+    scheme.categories.push({ id: `c${ci}`, name, weight, drop, mode: opts.mode || 'percent', items, ...extra });
+  });
+  return { scheme, scores };
+}
+
+test('weights: weighted average over categories that have scores', () => {
+  const { scheme, scores } = make([['HW', 40, 0, [80, 100]], ['Exam', 60, 0, [70]], ['Final', 100, 0, [null]]]);
+  near(G.courseGrade(scheme, scores, 'cur'), (40 * 90 + 60 * 70) / 100);
+  assert.equal(G.totalWeight(scheme), 200);
+});
+
+test('nothing graded yet gives null, not 0', () => {
+  const { scheme, scores } = make([['HW', 100, 0, [null, null]]]);
+  assert.equal(G.courseGrade(scheme, scores, 'cur'), null);
+});
+
+test('drop lowest N', () => {
+  const { scheme, scores } = make([['Quiz', 100, 2, [50, 100, 60, 90]]]);
+  near(G.courseGrade(scheme, scores, 'cur'), 95);
+  assert.deepEqual([...G.droppedItems(scheme.categories[0], scores)].sort(), ['c0i0', 'c0i2']);
+});
+
+test('drop is ignored until there are more scores than drops', () => {
+  const { scheme, scores } = make([['Quiz', 100, 2, [50, 60, null]]]);
+  near(G.courseGrade(scheme, scores, 'cur'), 55);
+});
+
+test('points mode: sum of points over sum of max', () => {
+  const { scheme, scores } = make([['Labs', 100, 0, [{ bs: 9, max: 10 }, { bs: 40, max: 90 }]]], { mode: 'points' });
+  near(G.courseGrade(scheme, scores, 'cur'), 49);
+  scheme.categories[0].mode = 'percent';
+  near(G.courseGrade(scheme, scores, 'cur'), (90 + 44.444) / 2);
+});
+
+test('extra credit item adds to the numerator only', () => {
+  const { scheme, scores } = make([['HW', 100, 0, [{ bs: 8, max: 10 }, { bs: 9, max: 10 }, { bs: 2, max: 2, ec: true }]]], { mode: 'points' });
+  near(G.courseGrade(scheme, scores, 'cur'), 95);
+});
+
+test('extra credit category adds points without adding weight', () => {
+  const { scheme, scores } = make([['Exams', 100, 0, [80]], ['Bonus', 5, 0, [100], { ec: true }]]);
+  near(G.courseGrade(scheme, scores, 'cur'), 85);
+  assert.equal(G.totalWeight(scheme), 100);
+});
+
+test('entered score counts only while Brightspace has nothing or a 0', () => {
+  const { scheme, scores } = make([['Essays', 100, 0, [{ bs: 0, me: 90 }, { bs: null, me: 80 }, { bs: 70, me: 100 }]]]);
+  near(G.courseGrade(scheme, scores, 'bs'), 35);          // raw Brightspace: 0 and 70
+  near(G.courseGrade(scheme, scores, 'cur'), 80);         // 90, 80, and the official 70
+  assert.deepEqual(G.entryStats(scheme, scores), { mine: 2, zeros: 0 });
+});
+
+test('posted-as-0 without my entry is counted as a zero and flagged', () => {
+  const { scheme, scores } = make([['Essays', 100, 0, [0, 100]]]);
+  near(G.courseGrade(scheme, scores, 'cur'), 50);
+  assert.deepEqual(G.entryStats(scheme, scores), { mine: 0, zeros: 1 });
+});
+
+test('what-if affects Projected only, never the real grade', () => {
+  const { scheme, scores } = make([['HW', 50, 0, [80, { wi: 100 }]], ['Final', 50, 0, [{ wi: 60 }]]]);
+  near(G.courseGrade(scheme, scores, 'cur'), 80);
+  near(G.courseGrade(scheme, scores, 'proj'), (50 * 90 + 50 * 60) / 100);
+  const s = G.summary(scheme, scores); near(s.real, 80); near(s.projected, 75);
+});
+
+test('official grade replaces my entry and reports counts', () => {
+  const { scheme } = make([['Speeches', 100, 0, [null, null, null, null]]]);
+  const entries = { c0i0: { me: 94, bsAtEntry: 0 }, c0i1: { me: 88, bsAtEntry: null, wi: 70 }, c0i2: { me: 91, bsAtEntry: 0 } };
+  const prev = { c0i0: { num: 0, den: 100 }, c0i2: { num: 0, den: 100 } };
+  const next = { c0i0: { num: 97, den: 100 }, c0i1: { num: 85, den: 100 }, c0i2: { num: 0, den: 100 }, c0i3: { num: 100, den: 100 } };
+  const r = G.reconcileEntries(scheme, entries, prev, next);
+  assert.equal(r.replaced, 2);
+  assert.equal(r.posted, 3);
+  assert.equal(r.entries.c0i0, undefined);
+  assert.deepEqual(r.entries.c0i1, { wi: 70 });                 // what-if survives, entered score is gone
+  assert.deepEqual(r.entries.c0i2, { me: 91, bsAtEntry: 0 });   // still posted as 0: mine keeps counting
+  assert.equal(G.gradeNotice('COM 21700', 5, 3), 'COM 21700: professor posted 5 grades, 3 of your entries replaced.');
+  assert.equal(G.gradeNotice('X', 0, 0), null);
+});
+
+test('target solver: average needed on everything remaining', () => {
+  const { scheme, scores } = make([['HW', 50, 0, [90]], ['Final', 50, 0, [null]]]);
+  const r = G.solveNeeded(scheme, scores, 90);
+  assert.equal(r.state, 'need'); near(r.x, 90, 0.05);
+  const r2 = G.solveNeeded(scheme, scores, 93); assert.equal(r2.state, 'need'); near(r2.x, 96, 0.05);
+});
+
+test('target solver: locked in', () => {
+  const { scheme, scores } = make([['HW', 90, 0, [100]], ['Final', 10, 0, [null]]]);
+  assert.equal(G.solveNeeded(scheme, scores, 83).state, 'locked');
+});
+
+test('target solver: out of reach vs needs extra credit', () => {
+  const { scheme, scores } = make([['HW', 50, 0, [60]], ['Final', 50, 0, [null]]]);
+  assert.equal(G.solveNeeded(scheme, scores, 93).state, 'impossible');   // would need 126%
+  const x = G.solveNeeded(scheme, scores, 83); assert.equal(x.state, 'extra'); near(x.x, 106, 0.05);
+});
+
+test('target solver: nothing left to fill in', () => {
+  const { scheme, scores } = make([['HW', 100, 0, [90]]]);
+  assert.equal(G.solveNeeded(scheme, scores, 93).state, 'none');
+});
+
+test('target solver respects drops and what-ifs', () => {
+  const { scheme, scores } = make([['Quiz', 100, 1, [100, 100, null]]]);
+  assert.equal(G.solveNeeded(scheme, scores, 93).state, 'locked'); // the empty one can be dropped
+  const b = make([['HW', 50, 0, [80, { wi: 100 }]], ['Final', 50, 0, [null]]]);
+  near(G.solveNeeded(b.scheme, b.scores, 90).x, 90, 0.05);
+});
+
+test('letters and custom scales', () => {
+  assert.equal(G.letter(93), 'A'); assert.equal(G.letter(92.99), 'A-'); assert.equal(G.letter(59), 'F'); assert.equal(G.letter(null), '—');
+  assert.equal(G.letter(85, [['A', 85], ['B', 70], ['F', 0]]), 'A');
+});
+
+const BS = {
+  weighted: true,
+  categories: [{ id: 1, name: 'Homework', weight: 40, drop: 1 }, { id: 2, name: 'Exams', weight: 60, drop: 0 }],
+  items: [{ id: 11, name: 'HW 1', max: 20, categoryId: 1 }, { id: 12, name: 'HW 2', max: 20, categoryId: 1 }, { id: 21, name: 'Exam', max: 50, categoryId: 2 }, { id: 31, name: 'Bonus', max: 5, categoryId: 2, bonus: true }, { id: 41, name: 'Skip', max: 5, categoryId: 2, excluded: true }],
+  values: { 11: { num: 18, den: 20 }, 21: { num: 0, den: 50 } },
+};
+
+test('import scheme from Brightspace keeps categories, weights, drops, bonus items', () => {
+  const s = G.importScheme(BS);
+  assert.deepEqual(s.categories.map((c) => [c.name, c.weight, c.drop, c.items.length]), [['Homework', 40, 1, 2], ['Exams', 60, 0, 2]]);
+  assert.equal(s.categories[1].items[1].ec, true);
+  const scores = G.buildScores(s, BS.values, { 'bs-21': { me: 45, bsAtEntry: 0 } });
+  near(G.courseGrade(s, scores, 'bs'), (40 * 90 + 60 * 0) / 100);
+  near(G.courseGrade(s, scores, 'cur'), (40 * 90 + 60 * 90) / 100);
+});
+
+test('points gradebook: weights proportional to category points', () => {
+  const s = G.importScheme({ ...BS, weighted: false, categories: BS.categories.map((c) => ({ ...c, weight: null })) });
+  near(s.categories[0].weight, (40 / 90) * 100); near(s.categories[1].weight, (50 / 90) * 100);
+});
+
+test('refresh keeps my scheme edits and adds new Brightspace items', () => {
+  const mine = G.importScheme(BS);
+  mine.edited = true; mine.categories[0].weight = 25; mine.categories[0].name = 'Problem sets';
+  mine.categories[0].items = mine.categories[0].items.filter((i) => i.bs !== '12'); mine.removed = ['12'];
+  const next = { ...BS, items: [...BS.items, { id: 13, name: 'HW 3', max: 20, categoryId: 1 }, { id: 51, name: 'Project', max: 100, categoryId: 9 }] };
+  const merged = G.mergeScheme(mine, next);
+  assert.equal(merged.categories[0].weight, 25);
+  assert.equal(merged.categories[0].name, 'Problem sets');
+  assert.deepEqual(merged.categories[0].items.map((i) => i.bs), ['11', '13']); // deleted HW 2 stays deleted
+  assert.ok(merged.categories.some((c) => c.items.some((i) => i.bs === '51')));
+  // an unedited scheme simply tracks Brightspace
+  assert.equal(G.mergeScheme(G.importScheme(BS), next).categories[0].items.length, 3);
+});

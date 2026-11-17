@@ -9,9 +9,16 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "check-secrets": "node scripts/check-secrets.mjs",
     "check-secrets:all": "node scripts/check-secrets.mjs --all",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.mjs\"",
     "vendor": "node scripts/vendor.mjs",
     "icons": "node scripts/make-icons.mjs",
     "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/space-grotesk": "5.3.0",
+    "dompurify": "3.4.18",
+    "jsdom": "31.0.1",
+    "lucide-static": "1.73.0"
   }
 }
