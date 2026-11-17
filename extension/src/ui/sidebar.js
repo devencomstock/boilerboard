@@ -2,6 +2,7 @@
 // Used on every Brightspace page (variant 'page') and in Chrome's side panel (variant 'panel').
 import { h, clear, fill, icon, TYPE_ICON, toast } from './dom.js';
 import { BUCKETS, SOURCE_NAME, TYPE_NAME, groupTasks, dueLabel, lateNote, streak, onTimeRate, weekProgress, countDueSoon, countOverdue, isPastEvent } from '../lib/tasks.js';
+import { shortcutLabel } from '../lib/shortcut.js';
 import { fmtDay, fmtShortDate, toLocalInput, addDays, startOfDay, HOUR } from '../lib/time.js';
 import { PERSONAL } from '../lib/model.js';
 import { send } from '../lib/messages.js';
@@ -166,7 +167,7 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
     wrap.classList.toggle('collapsed', variant === 'page' && !!user.settings.sidebarCollapsed);
     const soon = countDueSoon(model.tasks, now); const overdue = countOverdue(model.tasks, now);
     railCount.textContent = String(soon); railCount.classList.toggle('hot', overdue > 0);
-    if (collapseBtn) collapseBtn.title = user.settings.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    if (collapseBtn) collapseBtn.title = `${user.settings.sidebarCollapsed ? 'Expand' : 'Collapse'} sidebar (${shortcutLabel()})`;
     renderTop(model, now);
 
     const { source, day } = store.ui; const hideDone = !!user.settings.hideDone;

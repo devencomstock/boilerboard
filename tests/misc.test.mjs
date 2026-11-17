@@ -345,3 +345,24 @@ test('exam location and seat: shown on exams only, cleaned, exported to the cale
   const ics = buildIcs([ex], () => 'Personal', NOW);
   assert.match(ics, /LOCATION:ELLT 116 · Seat K14/);
 });
+
+test('sidebar shortcut: Ctrl+B on Windows, Cmd+B (or Ctrl+B) on Mac, never while typing', async () => {
+  const { isSidebarShortcut, isTyping, shortcutLabel, isMacPlatform } = await import('../extension/src/lib/shortcut.js');
+  const k = (o) => ({ key: 'b', code: 'KeyB', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, repeat: false, ...o });
+  assert.equal(isSidebarShortcut(k({ ctrlKey: true }), false), true);
+  assert.equal(isSidebarShortcut(k({ metaKey: true }), false), false);
+  assert.equal(isSidebarShortcut(k({ metaKey: true }), true), true);
+  assert.equal(isSidebarShortcut(k({ ctrlKey: true }), true), true);
+  assert.equal(isSidebarShortcut(k({ ctrlKey: true, shiftKey: true }), false), false); // Chrome's bookmarks bar
+  assert.equal(isSidebarShortcut(k({ ctrlKey: true, key: 'B', code: 'KeyB' }), false), true);
+  assert.equal(isSidebarShortcut(k({}), false), false);
+  assert.equal(isSidebarShortcut(k({ ctrlKey: true, repeat: true }), false), false);
+  const el = (tag, extra = {}) => ({ nodeType: 1, tagName: tag.toUpperCase(), getAttribute: (a) => extra[a] ?? null, ...extra });
+  assert.equal(isTyping([el('input', { type: 'text' }), el('body')]), true);
+  assert.equal(isTyping([el('input', { type: 'checkbox' })]), false);
+  assert.equal(isTyping([el('div', { isContentEditable: true })]), true);
+  assert.equal(isTyping([el('div', { role: 'textbox' })]), true);
+  assert.equal(isTyping([el('button'), el('body')]), false);
+  assert.equal(shortcutLabel(true), '⌘B'); assert.equal(shortcutLabel(false), 'Ctrl+B');
+  assert.equal(isMacPlatform({ platform: 'MacIntel' }), true); assert.equal(isMacPlatform({ platform: 'Win32' }), false);
+});

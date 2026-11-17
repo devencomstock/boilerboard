@@ -10,6 +10,7 @@ import { createSidebar } from '../ui/sidebar.js';
 import { createNavTools } from '../ui/navtools.js';
 import { applyTheme } from '../ui/themes.js';
 import { send, CODE_REV } from '../lib/messages.js';
+import { isSidebarShortcut, isTyping } from '../lib/shortcut.js';
 import { refreshSource } from '../data/sync.js';
 import { startKeepAlive } from './keepalive.js';
 import { startNativeNames } from './native-names.js';
@@ -63,6 +64,12 @@ export async function start() {
     store.subscribe(syncSidebar);
     de.appendChild(sidebarHost); // must be in the document for its stylesheet to load
     await ready; syncSidebar();
+    // Ctrl+B (⌘B on Mac) collapses / expands the sidebar, except while typing
+    window.addEventListener('keydown', (e) => {
+      if (!isSidebarShortcut(e) || isTyping(e.composedPath())) return;
+      e.preventDefault(); e.stopPropagation();
+      store.setSetting({ sidebarCollapsed: !settings().sidebarCollapsed });
+    }, true);
   }
 
   // ---------------- replaced homepage (org homepage only)

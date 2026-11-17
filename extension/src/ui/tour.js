@@ -2,6 +2,7 @@
 // and replayable from Settings or the navbar gear. Each step points at the real control
 // (highlighted and scrolled into view) when it is on the page.
 import { h, fill, icon } from './dom.js';
+import { shortcutLabel } from '../lib/shortcut.js';
 
 // host element ids on Brightspace, then in the dev preview
 const HOSTS = { home: ['bb-home-host', 'home'], side: ['bb-sidebar-host', 'side'], nav: ['bb-navtools-host', 'tools'] };
@@ -32,7 +33,8 @@ export const STEPS = [
       'The pencil renames, recolors, adds quick links, pins or hides a course. Drag the handle to reorder.'] },
   { title: 'Your task list', at: ['side', '.filters'],
     text: ['Assignments, quizzes, discussions and exams from Brightspace and Gradescope, sorted from Overdue to Later.',
-      'Work you submit is checked off by itself. Click the bars on a task to set its priority, and filter by source or hide finished work.'] },
+      'Work you submit is checked off by itself. Click the bars on a task to set its priority, and filter by source or hide finished work.',
+      `Press ${shortcutLabel()} on any Brightspace page to collapse or expand this sidebar.`] },
   { title: 'Add your own tasks', at: ['side', '.addbox'],
     text: ['Add personal tasks, exams, or tasks that repeat every week or two (like weekly readings).',
       'Each week of a repeating task is checked off on its own.'] },
