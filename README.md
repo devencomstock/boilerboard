@@ -42,7 +42,7 @@ reload any open Brightspace tabs.
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
 | Week strip | Homepage | One dot per course with something due that day (faded once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
 | Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |
-| Course cards | Homepage | Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
+| Course cards | Homepage | Click the course name to open its regular Brightspace page. Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
 | Task sidebar | Every Brightspace page | Streak, stats, weekly rings, task list with filters, hide-completed and add-a-task. Collapse with the arrow (remembered). It is not injected while you are taking a quiz. |
 | Side panel | Any site | Click the BoilerBoard toolbar icon. Same sidebar. |

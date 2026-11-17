@@ -141,7 +141,8 @@ export function createHome(wrap, store) {
       h('div', { class: 'band', style: { background: c.color } }),
       h('div', { class: 'body' },
         h('div', { class: 'top' },
-          h('div', { style: { minWidth: '0' } },
+          // the course name opens the course's regular Brightspace page (course pages are never replaced)
+          h(c.url ? 'a' : 'div', { class: 'cl', ...(c.url ? { href: c.url, title: `Open ${c.nick} in Brightspace`, draggable: 'false' } : {}) },
             h('div', { class: 'nick', style: { color: c.color } }, c.nick, c.pin ? icon('pin', 13) : null),
             h('div', { class: 'full', title: c.name }, c.title)),
           h('div', { class: 'tools' },
