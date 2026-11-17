@@ -67,6 +67,11 @@ export async function createStore() {
       return save('tasks');
     },
 
+    async markAllRead() {
+      const read = new Set(user().tasks.read); for (const a of store.state.model.announcements) read.add(a.id);
+      user().tasks.read = [...read].slice(-300); return save('tasks');
+    },
+
     // ---- courses
     async setCourse(id, patch) {
       const cur = { ...(user().courses.byId[id] || {}) };

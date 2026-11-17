@@ -269,6 +269,7 @@ test('model helpers: course numbers, terms, hiding suggestions, Gradescope match
   assert.equal(courseNumber('Student Success Training'), null);
   assert.deepEqual([termOf('Fall 2026 MA 26500').rank > termOf('Spring 2026 MA 26100').rank, termOf('Honor Pledge')], [true, null]);
   assert.equal(officialTitle('Fall 2026 ECE 36200 - Microprocessor Systems'), 'Microprocessor Systems');
+  assert.equal(officialTitle('Fall 2026 ECE 33700-010 LEC - Merge'), 'Fall 2026 ECE 33700-010 LEC - Merge'); // nothing descriptive left: show the full name
   assert.equal(suggestHidden({ name: 'Spring 2026 ENGR 13200', active: true }, NOW), 'past semester');
   assert.equal(suggestHidden({ name: 'Fall 2026 ECE 36200', active: true, end: NOW + DAY }, NOW), null);
   assert.equal(suggestHidden({ name: 'Academic Integrity Training', active: true }, NOW), 'not a course');

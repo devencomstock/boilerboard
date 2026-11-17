@@ -142,6 +142,19 @@ export function summary(scheme, scores) {
 const uid = () => 'u' + Math.random().toString(36).slice(2, 9);
 
 /**
+ * In a weighted Brightspace gradebook, items inside a category can be weighted equally
+ * (every homework counts the same even if one is out of 40 and another out of 110) or by
+ * points. Equal item weights with differing max points means "percent" mode.
+ */
+function equalWeighted(items) {
+  const real = items.filter((i) => !i.bonus && !i.placeholder && isNum(i.weight) && i.weight > 0);
+  if (real.length < 2 || real.length !== items.filter((i) => !i.bonus && !i.placeholder).length) return false;
+  const sameWeight = real.every((i) => Math.abs(i.weight - real[0].weight) < 1e-6);
+  const sameMax = real.every((i) => Number(i.max) === Number(real[0].max));
+  return sameWeight && !sameMax;
+}
+
+/**
  * Build a starting scheme from normalized Brightspace grade data:
  *   bs = { categories: [{id,name,weight,maxPoints,drop}], items: [{id,name,max,categoryId,bonus,weight,excluded}], weighted }
  * Weighted gradebooks keep Brightspace's weights; points gradebooks get weights
@@ -159,13 +172,16 @@ export function importScheme(bs, prev = null) {
   const weighted = bs?.weighted ?? cats.some((c) => isNum(c.def.weight) && c.def.weight > 0);
   const points = (c) => c.items.filter((i) => !i.bonus).reduce((a, i) => a + (Number(i.max) || 0), 0) || Number(c.def.maxPoints) || 0;
   const totalPts = cats.reduce((a, c) => a + points(c), 0) || 1;
+  // A weighted category with nothing in it yet (a Final that has not been created, say) still
+  // counts toward the grade: keep it, with one placeholder item to enter a score or what-if on.
+  for (const c of cats) if (!c.items.length && isNum(c.def.weight) && c.def.weight > 0) c.items = [{ id: 'ph-' + c.def.id, name: c.def.name, max: 100, placeholder: true }];
   const categories = cats.filter((c) => c.items.length).map((c) => ({
     id: 'bs-' + c.def.id,
     name: c.def.name,
     weight: weighted ? round2(Number(c.def.weight) || 0) : round2((points(c) / totalPts) * 100),
     drop: Number(c.def.drop) || 0,
-    mode: 'points',
-    items: c.items.map((i) => ({ id: 'bs-' + i.id, bs: String(i.id), name: i.name, max: Number(i.max) > 0 ? Number(i.max) : 100, ...(i.bonus ? { ec: true } : {}) })),
+    mode: equalWeighted(c.items) ? 'percent' : 'points',
+    items: c.items.map((i) => (i.placeholder ? { id: String(i.id), bs: null, name: i.name, max: 100 } : { id: 'bs-' + i.id, bs: String(i.id), name: i.name, max: Number(i.max) > 0 ? Number(i.max) : 100, ...(i.bonus ? { ec: true } : {}) })),
   }));
   return { categories, scale: prev?.scale || DEFAULT_SCALE.map((r) => [...r]), removed: [], edited: false };
 }

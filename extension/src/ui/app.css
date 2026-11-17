@@ -61,7 +61,7 @@
 .bb .chip:hover { color: var(--text); border-color: var(--border2); }
 .bb .chip.pred { color: var(--accent); border-color: rgba(var(--accent-soft-rgb), .35); }
 .bb .chip.pred:hover { background: rgba(var(--accent-soft-rgb), .1); }
-.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: #000; padding: 10px 16px; border-radius: 10px; font-weight: 500; font-size: 13px; opacity: 0; transition: opacity .25s, transform .25s var(--ease); pointer-events: none; z-index: 100; max-width: min(520px, 90vw); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.toast { position: fixed; bottom: 22px; left: calc(50% - var(--bb-reserved-right, 0px) / 2); transform: translateX(-50%) translateY(20px); background: var(--text); color: #000; padding: 10px 16px; border-radius: 10px; font-weight: 500; font-size: 13px; opacity: 0; transition: opacity .25s, transform .25s var(--ease); pointer-events: none; z-index: 100; max-width: min(520px, 90vw); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .empty { color: var(--dim); font-size: 12.5px; padding: 10px; display: flex; align-items: center; gap: 8px; }
 .skeleton { border-radius: 10px; background: linear-gradient(90deg, var(--surface) 0%, var(--surface2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: bb-shimmer 1.4s ease-in-out infinite; }
@@ -265,7 +265,7 @@
 .linkrow .field { padding: 6px 8px; font-size: 12px; }
 .linkrow.auto { color: var(--dim); font-size: 12px; grid-template-columns: 1fr auto; }
 
-.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .65); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; z-index: 50; overflow: auto; padding: 40px 16px; animation: bb-scrim .2s both; }
+.scrim { position: fixed; inset: 0; right: var(--bb-reserved-right, 0px); background: rgba(0, 0, 0, .65); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; z-index: 50; overflow: auto; padding: 40px 16px; animation: bb-scrim .2s both; }
 @keyframes bb-scrim { from { opacity: 0; } }
 .modal { width: min(900px, 100%); background: var(--surface); border: 1px solid var(--border2); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); animation: bb-fade .25s var(--ease) both; }
 .m-head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }

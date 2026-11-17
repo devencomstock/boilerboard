@@ -93,6 +93,9 @@ export async function start() {
   }
 
   if (isHome) await mountHome();
+  // Dialogs opened from the homepage must not slide under the sidebar: tell them how much room it takes.
+  const reserve = () => { const w = sidebarHost ? Math.round(sidebarHost.getBoundingClientRect().width) : 0; for (const el of hosts) el.style.setProperty('--bb-reserved-right', `${w}px`); };
+  store.subscribe(() => setTimeout(reserve, 300)); window.addEventListener('resize', reserve); setTimeout(reserve, 400);
 
   // ---------------- navbar tools
   const keep = startKeepAlive(store);

@@ -23,7 +23,7 @@ export function createHome(wrap, store) {
     if (!demo && src.needsLogin) return h('span', null, h('span', { class: 'dot stale' }), `${label} · `, h('a', { href: loginUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Log in to refresh'));
     if (!src.lastSuccess) return h('span', null, h('span', { class: 'dot off' }), `${label} · not synced yet`);
     const stale = !!src.staleSince;
-    return h('span', { title: stale ? `Stale since ${new Date(src.staleSince).toLocaleString()}` : `Last synced ${new Date(src.lastSuccess).toLocaleString()}` },
+    return h('span', { title: stale ? `Stale since ${new Date(src.staleSince).toLocaleString()}` : `Last synced ${new Date(src.lastSuccess).toLocaleString()}${src.mode ? ` (fetched by the ${src.mode.replace('-', ' ')})` : ''}` },
       h('span', { class: `dot ${stale ? 'stale' : ''}` }), `${label} · ${stale ? 'stale since ' : ''}${ago(stale ? src.staleSince : src.lastSuccess, now)}`);
   }
 
@@ -214,7 +214,7 @@ export function createHome(wrap, store) {
         ? h('div', { class: 'courses' }, model.courses.map((c) => card(c, model, now)), showHidden ? hidden.map(hiddenRow) : null,
           !model.courses.length ? h('div', { class: 'empty' }, icon('info', 15), 'No visible courses. Check the hidden ones.') : null)
         : h('div', { class: 'courses' }, [0, 1, 2, 3].map(() => h('div', { class: 'skeleton', style: { height: '168px' } }))),
-      h('div', { class: 'section-title' }, h('h2', null, 'Announcements'), h('span', { class: 'hint' }, model.announcements.length ? `${unread} unread` : '')),
+      h('div', { class: 'section-title' }, h('h2', null, 'Announcements'), h('span', { class: 'hint' }, model.announcements.length ? `${unread} unread` : '', unread ? [' · ', h('button', { onclick: () => store.markAllRead() }, 'mark all read')] : null)),
       announcements(model, now),
     ];
     fill(homeView, ...kids.flat(Infinity).filter(Boolean));

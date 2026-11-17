@@ -144,6 +144,24 @@ test('import scheme from Brightspace keeps categories, weights, drops, bonus ite
   near(G.courseGrade(s, scores, 'cur'), (40 * 90 + 60 * 90) / 100);
 });
 
+test('a weighted category with no grade items yet still counts (placeholder item)', () => {
+  const s = G.importScheme({ ...BS, categories: [...BS.categories, { id: 3, name: 'Final', weight: 25, drop: 0 }] });
+  assert.deepEqual(s.categories.map((c) => [c.name, c.items.length]), [['Homework', 2], ['Exams', 2], ['Final', 1]]);
+  assert.equal(s.categories[2].items[0].bs, null);
+  assert.equal(G.totalWeight(s), 125);
+  assert.equal(G.hasOpenItems(s, G.buildScores(s, BS.values, {})), true);
+  assert.equal(G.importScheme({ ...BS, categories: [...BS.categories, { id: 4, name: 'Empty', weight: 0 }] }).categories.length, 2);
+});
+
+test('equal item weights with different max points import as percent mode', () => {
+  const bs = { weighted: true, categories: [{ id: 1, name: 'Homework', weight: 10 }, { id: 2, name: 'Midterms', weight: 60 }],
+    items: [{ id: 1, name: 'HW 1', max: 90, categoryId: 1, weight: 1.43 }, { id: 2, name: 'HW 2', max: 40, categoryId: 1, weight: 1.43 }, { id: 3, name: 'M1', max: 100, categoryId: 2, weight: 30 }, { id: 4, name: 'M2', max: 100, categoryId: 2, weight: 30 }] };
+  const s = G.importScheme(bs);
+  assert.deepEqual(s.categories.map((c) => c.mode), ['percent', 'points']);
+  const scores = G.buildScores(s, { 1: { num: 90, den: 90 }, 2: { num: 20, den: 40 } }, {});
+  near(G.categoryAverage(s.categories[0], scores), 75); // (100% + 50%) / 2, not 110/130
+});
+
 test('points gradebook: weights proportional to category points', () => {
   const s = G.importScheme({ ...BS, weighted: false, categories: BS.categories.map((c) => ({ ...c, weight: null })) });
   near(s.categories[0].weight, (40 / 90) * 100); near(s.categories[1].weight, (50 / 90) * 100);

@@ -89,8 +89,13 @@ Gradescope course's own name.
   (`credentials: "include"`). If those requests get bounced to a login page while you
   have a logged-in tab open, the content script on that tab fetches instead. The approach
   that last succeeded is shown in **Settings → Debug** ("Fetch approach that last
-  worked"). This has not been confirmed on a real install yet: check that line after
-  your first refresh, and note the result here.
+  worked") and in the tooltip of the Brightspace / Gradescope status on the homepage.
+  **Confirmed on a real install (2026-11-16): the service worker approach works for both
+  Brightspace and Gradescope**; the content-script path is only a fallback.
+- **Which page is "the homepage":** `/d2l/home`, plus `/d2l/home/{id}` when `{id}` is the
+  organization or campus page (at Purdue: `6606` and `6824`, the page search engines
+  link to). Those ids are the same for every student; they are not personal. Course
+  homepages are never replaced.
 
 ## Keep-alive
 

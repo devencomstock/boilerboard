@@ -165,7 +165,8 @@ export function createGrades({ view, layer, wrap, store, back }) {
     if (!work.categories.length) cats.appendChild(h('div', { class: 'empty' }, icon('info', 15), 'Brightspace has no grade items for this course yet. Use “Edit scheme” to build the syllabus grading scheme yourself.'));
     cats.appendChild(h('button', { class: 'btn sm edit-only', style: { alignSelf: 'flex-start' }, onclick: () => { work.categories.push({ id: G.newId(), name: 'New category', weight: 0, drop: 0, mode: 'percent', items: [{ id: G.newId(), bs: null, name: 'Item 1', max: 100 }] }); saveScheme(); } }, icon('plus', 13), 'Add category'));
     const totalW = G.totalWeight(work);
-    if (work.categories.length && Math.abs(totalW - 100) > 0.01) cats.appendChild(h('div', { class: 'need' }, h('span', { class: 'bad' }, `Weights add up to ${show(totalW)}%`), '; they should total 100%.'));
+    if (work.categories.length && Math.abs(totalW - 100) > 0.01) cats.appendChild(h('div', { class: 'need' }, h('span', { class: 'bad' }, `Weights add up to ${show(totalW)}%`), '; they should total 100%.',
+      totalW < 100 ? ` The gradebook is missing ${show(100 - totalW)}% (often a final that has not been added yet). Use “Edit scheme” → “Add category” to add it, or the numbers above only reflect what exists so far.` : ''));
     if (modal.editing) {
       cats.appendChild(h('div', { class: 'scale' }, h('div', { class: 'ttl' }, 'Letter scale (minimum percent for each letter)'),
         work.scale.filter(([l]) => l !== 'F').map((row) => h('span', { class: 'mini' }, `${row[0]} ≥`,

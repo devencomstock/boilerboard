@@ -35,7 +35,8 @@ export function officialTitle(name) {
   const rest = String(name || '')
     .replace(/\b(Spring|Summer|Fall|Winter)\s+20\d\d\b/i, ' ')
     .replace(/\b[A-Z]{2,5}[\s.-]?\d{3,5}(?:-\w+)?\b/, ' ')
-    .replace(/^[\s\-–:·|]+|[\s\-–:·|]+$/g, '').replace(/\s+/g, ' ');
+    .replace(/\b(LEC|LAB|REC|PSO|DIS|LBP|IND|Merge|Merged)\b/g, ' ') // section-type noise
+    .replace(/(\s+-)+\s+/g, ' ').replace(/^[\s\-–:·|]+|[\s\-–:·|]+$/g, '').replace(/\s+/g, ' ').trim();
   return rest.length >= 6 ? rest : String(name || '');
 }
 
