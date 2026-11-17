@@ -110,6 +110,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
         if (q.state === 'need') need.append('You need ', pts(q.points), ` (${q.x.toFixed(1)}%) on `, nm, ` for ${art} `, h('b', null, L), '.');
         else if (q.state === 'extra') need.append('You would need ', pts(q.points), ' on ', nm, ` for ${art} `, h('b', null, L), '. ', h('span', { class: 'bad' }, 'More than full marks.'));
         else if (q.state === 'locked') need.append(h('span', { class: 'good' }, `${L} holds`), ' even with a 0 on ', nm, '.');
+        else if (q.best === null) need.append(nm, ' is extra credit and nothing else has a score yet, so there is no grade to compare with ', h('b', null, L), '.');
         else need.append(h('span', { class: 'bad' }, `${L} is out of reach`), ' with ', nm, ` alone: a perfect score gets you to ${G.fmtPct(q.best)}.`);
         need.append(h('div', { style: { fontSize: '11.5px', color: 'var(--dim)', marginTop: '4px' } }, 'Counts your graded work and what-ifs. Other items without a score are left out until you give them a what-if.'));
         return;

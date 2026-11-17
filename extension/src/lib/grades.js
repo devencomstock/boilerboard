@@ -152,7 +152,8 @@ export function solveItemNeeded(scheme, scores, itemId, target) {
   const g = (pts) => courseGrade(scheme, { ...scores, [itemId]: { ...(scores[itemId] || {}), wi: pts } }, 'proj') ?? 0;
   const top = item.ec ? item.max : item.max * 1.2;
   if (g(0) >= target) return { state: 'locked', max: item.max };
-  if (g(top) < target) return { state: 'impossible', max: item.max, best: g(item.max) };
+  // best: the grade with a perfect score here; null when nothing that carries weight is graded
+  if (g(top) < target) return { state: 'impossible', max: item.max, best: courseGrade(scheme, { ...scores, [itemId]: { ...(scores[itemId] || {}), wi: item.max } }, 'proj') };
   let lo = 0; let hi = top;
   for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (g(mid) >= target) hi = mid; else lo = mid; }
   const points = Math.ceil(hi * 100 - 1e-6) / 100;
