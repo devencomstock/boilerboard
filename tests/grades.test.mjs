@@ -180,3 +180,67 @@ test('refresh keeps my scheme edits and adds new Brightspace items', () => {
   // an unedited scheme simply tracks Brightspace
   assert.equal(G.mergeScheme(G.importScheme(BS), next).categories[0].items.length, 3);
 });
+
+// ---------------------------------------------------------------- points gradebooks, loose items, moves
+const scoresOf = (scheme, vals) => G.buildScores(scheme, Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, { num: v, den: 0 }])));
+
+test('points gradebook: grade is total points earned over total points possible', () => {
+  const bs = { system: 'Points', categories: [{ id: 1, name: 'Homework', weight: null, drop: 0 }, { id: 2, name: 'Exams', weight: null, drop: 0 }],
+    items: [{ id: 'a', name: 'HW1', max: 10, categoryId: 1 }, { id: 'b', name: 'HW2', max: 10, categoryId: 1 }, { id: 'c', name: 'Exam 1', max: 100, categoryId: 2 }] };
+  const s = G.importScheme(bs);
+  assert.equal(s.pooled, true);
+  // 10/10 + 5/10 + 50/100 = 65/120, not the average of category averages
+  near(G.courseGrade(s, scoresOf(s, { a: 10, b: 5, c: 50 }), 'bs'), (65 / 120) * 100);
+});
+
+test('points gradebook: drops apply per category and bonus items only add points', () => {
+  const bs = { system: 'Points', categories: [{ id: 1, name: 'Homework', weight: null, drop: 1 }],
+    items: [{ id: 'a', name: 'HW1', max: 10, categoryId: 1 }, { id: 'b', name: 'HW2', max: 10, categoryId: 1 }, { id: 'c', name: 'HW3', max: 10, categoryId: 1 },
+      { id: 'x', name: 'Bonus', max: 5, categoryId: 1, bonus: true }] };
+  const s = G.importScheme(bs);
+  near(G.courseGrade(s, scoresOf(s, { a: 10, b: 2, c: 8 }), 'bs'), 90);        // HW2 dropped: 18/20
+  near(G.courseGrade(s, scoresOf(s, { a: 10, b: 2, c: 8, x: 2 }), 'bs'), 100); // +2 bonus: 20/20
+});
+
+test('gradebook type from Brightspace wins over guessing from weights', () => {
+  const cats = [{ id: 1, name: 'Labs', weight: 40, drop: 0 }];
+  const items = [{ id: 'a', name: 'Lab 1', max: 10, categoryId: 1 }];
+  assert.equal(G.importScheme({ system: 'Points', categories: cats, items }).pooled, true);
+  assert.equal(G.importScheme({ system: 'Weighted', categories: cats, items }).pooled, undefined);
+  assert.equal(G.importScheme({ categories: cats, items }).pooled, undefined); // old cache: inferred
+});
+
+test('points gradebook with no categories groups items by name prefix', () => {
+  const bs = { system: 'Points', categories: [], items: [
+    { id: 1, name: 'HW1', max: 1 }, { id: 2, name: 'HW2', max: 1 }, { id: 3, name: 'PA1', max: 100 }, { id: 4, name: 'PA2', max: 100 }, { id: 5, name: 'Survey', max: 5 }] };
+  const s = G.importScheme(bs);
+  assert.deepEqual(s.categories.map((c) => [c.id, c.name, c.items.length]), [['bs-grp-HW', 'HW', 2], ['bs-grp-PA', 'PA', 2], ['bs-grp-other', 'Other items', 1]]);
+});
+
+test('weighted gradebook: an uncategorized item is its own category, a bonus one is extra credit', () => {
+  const bs = { system: 'Weighted', categories: [{ id: 1, name: 'Exams', weight: 95, drop: 0 }], items: [
+    { id: 'e', name: 'Exam', max: 100, categoryId: 1 }, { id: 'att', name: 'Attendance', max: 10, weight: 5 }, { id: 'sv', name: 'Survey', max: 1, weight: 1, bonus: true }] };
+  const s = G.importScheme(bs);
+  const att = s.categories.find((c) => c.name === 'Attendance'); const sv = s.categories.find((c) => c.name === 'Survey');
+  assert.equal(att.weight, 5); assert.equal(att.ec, undefined);
+  assert.equal(sv.ec, true); assert.equal(sv.items[0].ec, undefined);
+  assert.equal(G.totalWeight(s), 100); // extra credit adds no weight
+  near(G.courseGrade(s, scoresOf(s, { e: 80, att: 10, sv: 1 }), 'bs'), 0.95 * 80 + 5 + 1);
+});
+
+test('moveItem moves an item between categories and refuses bad moves', () => {
+  const s = G.importScheme({ system: 'Points', categories: [], items: [{ id: 1, name: 'HW1', max: 1 }, { id: 2, name: 'HW2', max: 1 }, { id: 3, name: 'Quiz', max: 5 }, { id: 4, name: 'Notes', max: 5 }] });
+  assert.equal(G.moveItem(s, 'bs-3', 'bs-grp-HW'), true);
+  assert.deepEqual(s.categories.find((c) => c.id === 'bs-grp-HW').items.map((i) => i.id), ['bs-1', 'bs-2', 'bs-3']);
+  assert.equal(G.moveItem(s, 'bs-3', 'bs-grp-HW'), false);
+  assert.equal(G.moveItem(s, 'nope', 'bs-grp-HW'), false);
+  assert.equal(G.moveItem(s, 'bs-1', 'nope'), false);
+});
+
+test('switching a points scheme to category weights uses the weights', () => {
+  const s = G.importScheme({ system: 'Points', categories: [], items: [{ id: 1, name: 'HW1', max: 1 }, { id: 2, name: 'HW2', max: 1 }, { id: 3, name: 'PA1', max: 100 }, { id: 4, name: 'PA2', max: 100 }] });
+  const sc = scoresOf(s, { 1: 1, 2: 1, 3: 50, 4: 50 });
+  near(G.courseGrade(s, sc, 'bs'), (102 / 202) * 100);
+  delete s.pooled; s.categories[0].weight = 50; s.categories[1].weight = 50;
+  near(G.courseGrade(s, sc, 'bs'), 75);
+});

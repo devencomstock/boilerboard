@@ -325,3 +325,9 @@ test('model: my manual override wins over auto-detection; hidden courses drop ou
   const shown = buildModel({ cache, user, now: NOW }).courses.find((c) => c.id === '132');
   assert.ok(shown.nick.length <= 24); assert.match(shown.color, /^#[0-9A-F]{6}$/i);
 });
+
+test('normalizeGrades keeps the gradebook type only when it is a known value', () => {
+  assert.equal(normalizeGrades({ objects: [], setup: { GradingSystem: 'Points' } }).system, 'Points');
+  assert.equal(normalizeGrades({ objects: [], setup: { GradingSystem: '<b>x</b>' } }).system, null);
+  assert.equal(normalizeGrades({ objects: [] }).system, null);
+});

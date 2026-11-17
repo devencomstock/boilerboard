@@ -106,7 +106,8 @@ export function normalizeNews(ou, n) {
   };
 }
 
-export function normalizeGrades({ objects, categories, values, final }) {
+export function normalizeGrades({ objects, categories, values, final, setup }) {
+  const system = ['Weighted', 'Points', 'Formula'].find((s) => s === setup?.GradingSystem) || null;
   const cats = (categories || []).map((c) => ({ id: String(c.Id), name: String(c.Name || 'Category'), weight: c.Weight ?? null, maxPoints: c.MaxPoints ?? null, drop: Number(c.NumberOfLowestToDrop) || 0 }));
   const items = (objects || []).filter((o) => !o.IsHidden && /^(numeric|passfail|selectbox)$/i.test(String(o.GradeType || 'Numeric')))
     .map((o) => ({ id: String(o.Id), name: String(o.Name || 'Item'), max: Number(o.MaxPoints) || 0, categoryId: o.CategoryId ? String(o.CategoryId) : null, bonus: !!o.IsBonus, weight: o.Weight ?? null, excluded: !!o.ExcludeFromFinalGradeCalculation }));
@@ -116,7 +117,7 @@ export function normalizeGrades({ objects, categories, values, final }) {
     vals[String(v.GradeObjectIdentifier)] = { num: Number(v.PointsNumerator), den: Number(v.PointsDenominator) || 0 };
   }
   return {
-    categories: cats, items, values: vals,
+    categories: cats, items, values: vals, system,
     weighted: cats.some((c) => Number(c.weight) > 0) || items.some((i) => Number(i.weight) > 0 && !cats.length),
     final: final && final.PointsNumerator != null ? { num: Number(final.PointsNumerator), den: Number(final.PointsDenominator) || 0 } : null,
   };
@@ -155,7 +156,8 @@ export async function syncBrightspace({ client, now = Date.now(), prev = null, h
     // grades first: posted grade values tell us which assignments/quizzes were turned in
     const pg = prevGrades[ou];
     const values = await part('grade values', () => client.json(bsUrl(API.MY_GRADE_VALUES, v)));
-    const reuse = !!pg && now - (pg.structureAt || 0) < GRADE_STRUCTURE_TTL;
+    // ('system' in pg): structure cached before the gradebook type was fetched is refreshed once
+    const reuse = !!pg && 'system' in pg && now - (pg.structureAt || 0) < GRADE_STRUCTURE_TTL;
     let g;
     if (reuse) {
       g = { ...pg, values: values ? normalizeGrades({ values }).values : pg.values };
@@ -163,7 +165,8 @@ export async function syncBrightspace({ client, now = Date.now(), prev = null, h
       const objects = await part('grade items', () => client.json(bsUrl(API.GRADE_OBJECTS, v)));
       const categories = await part('grade categories', () => client.json(bsUrl(API.GRADE_CATEGORIES, v)));
       const final = await part('final grade', () => client.json(bsUrl(API.MY_FINAL_GRADE, v))); // 404 until released
-      if (objects) g = { ...normalizeGrades({ objects, categories, values: values || [], final }), structureAt: now };
+      const setup = await part('grade setup', () => client.json(bsUrl(API.GRADE_SETUP, v)));
+      if (objects) g = { ...normalizeGrades({ objects, categories, values: values || [], final, setup }), structureAt: now };
       else if (pg) g = pg;
       // gradebook not readable: fall back to whatever my own grade values reveal
       else if (values) g = { ...normalizeGrades({ objects: values.filter((x) => x.GradeObjectType !== 9).map((x) => ({ Id: x.GradeObjectIdentifier, Name: x.GradeObjectName, MaxPoints: x.PointsDenominator, GradeType: 'Numeric' })), categories: [], values, final }), structureAt: now };

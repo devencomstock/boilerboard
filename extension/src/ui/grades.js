@@ -111,6 +111,11 @@ export function createGrades({ view, layer, wrap, store, back }) {
 
     // ---- categories + items
     const cats = h('div', { class: `cats ${modal.editing ? 'editing' : ''}` });
+    const pooled = !!work.pooled;
+    cats.appendChild(h('div', { class: 'mini edit-only', style: { gap: '10px', flexWrap: 'wrap', whiteSpace: 'normal' } }, 'Course grade comes from',
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'How the course grade is calculated' },
+        [[false, 'Category weights', 'Each category is worth a set percent of the grade (most syllabi)'], [true, 'Total points', 'Points earned ÷ points possible across every item; category weights are ignored']]
+          .map(([p, l, tip]) => h('button', { class: pooled === p ? 'on' : '', 'aria-pressed': String(pooled === p), title: tip, onclick: () => { if (p) work.pooled = true; else delete work.pooled; saveScheme(); } }, l)))));
     for (const cat of work.categories) {
       const dropped = G.droppedItems(cat, scores);
       const avg = h('span', { class: 'cat-avg num' }); avgEls.set(cat.id, avg);
@@ -138,6 +143,11 @@ export function createGrades({ view, layer, wrap, store, back }) {
             onchange: (e) => { const v = num(e.target.value); if (v && v > 0) { item.max = v; saveScheme(); } } })),
           h('label', { class: 'mini edit-only', style: { gap: '3px', fontSize: '10px', maxWidth: 'none' }, title: 'Extra credit: adds points without counting against you' },
             h('input', { type: 'checkbox', checked: !!item.ec, onchange: (e) => { if (e.target.checked) item.ec = true; else delete item.ec; saveScheme(); } }), 'EC'),
+          work.categories.length > 1 ? h('span', { class: 'mini edit-only' },
+            h('select', { style: { width: '62px' }, title: 'Move this item to another category', 'aria-label': `Move ${item.name} to another category`,
+              onchange: (e) => { if (G.moveItem(work, item.id, e.target.value)) saveScheme(); } },
+            h('option', { value: '', selected: true }, 'Move'),
+            work.categories.filter((c) => c.id !== cat.id).map((c) => h('option', { value: c.id }, c.name)))) : null,
           h('button', { class: 'rm', title: 'Remove this item', 'aria-label': `Remove ${item.name}`, onclick: () => {
             cat.items = cat.items.filter((x) => x.id !== item.id);
             if (item.bs) work.removed = [...new Set([...(work.removed || []), item.bs])];
@@ -149,8 +159,8 @@ export function createGrades({ view, layer, wrap, store, back }) {
         h('div', { class: 'cat-top' },
           h('span', { class: 'name view-only' }, cat.name, cat.ec ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'extra credit') : null),
           h('input', { class: 'name edit-only', value: cat.name, maxlength: 40, 'aria-label': 'Category name', dataset: { fk: `${cat.id}:name` }, onchange: (e) => { cat.name = e.target.value.trim().slice(0, 40) || cat.name; saveScheme(); } }),
-          miniNum('Weight', 'weight', 'w', '%'), miniNum('Drop lowest', 'drop', 'd'),
-          h('span', { class: 'mini edit-only' }, 'Scores as',
+          pooled ? null : miniNum('Weight', 'weight', 'w', '%'), miniNum('Drop lowest', 'drop', 'd'),
+          pooled ? null : h('span', { class: 'mini edit-only' }, 'Scores as',
             h('select', { 'aria-label': 'How scores combine', title: 'Points: total earned ÷ total possible. Percent: every item counts equally.', onchange: (e) => { cat.mode = e.target.value; saveScheme(); } },
               h('option', { value: 'points', selected: cat.mode !== 'percent' }, 'points'), h('option', { value: 'percent', selected: cat.mode === 'percent' }, 'percent'))),
           h('label', { class: 'mini edit-only', title: 'Whole category is extra credit: adds to your grade without adding weight' },
@@ -165,7 +175,8 @@ export function createGrades({ view, layer, wrap, store, back }) {
     if (!work.categories.length) cats.appendChild(h('div', { class: 'empty' }, icon('info', 15), 'Brightspace has no grade items for this course yet. Use “Edit scheme” to build the syllabus grading scheme yourself.'));
     cats.appendChild(h('button', { class: 'btn sm edit-only', style: { alignSelf: 'flex-start' }, onclick: () => { work.categories.push({ id: G.newId(), name: 'New category', weight: 0, drop: 0, mode: 'percent', items: [{ id: G.newId(), bs: null, name: 'Item 1', max: 100 }] }); saveScheme(); } }, icon('plus', 13), 'Add category'));
     const totalW = G.totalWeight(work);
-    if (work.categories.length && Math.abs(totalW - 100) > 0.01) cats.appendChild(h('div', { class: 'need' }, h('span', { class: 'bad' }, `Weights add up to ${show(totalW)}%`), '; they should total 100%.',
+    if (pooled && work.categories.length) cats.appendChild(h('div', { class: 'need view-only' }, 'This course is graded by total points: points earned ÷ points possible across every item. If the syllabus gives category percentages instead, switch it in “Edit scheme”.'));
+    else if (work.categories.length && Math.abs(totalW - 100) > 0.01) cats.appendChild(h('div', { class: 'need' }, h('span', { class: 'bad' }, `Weights add up to ${show(totalW)}%`), '; they should total 100%.',
       totalW < 100 ? ` The gradebook is missing ${show(100 - totalW)}% (often a final that has not been added yet). Use “Edit scheme” → “Add category” to add it, or the numbers above only reflect what exists so far.` : ''));
     if (modal.editing) {
       cats.appendChild(h('div', { class: 'scale' }, h('div', { class: 'ttl' }, 'Letter scale (minimum percent for each letter)'),

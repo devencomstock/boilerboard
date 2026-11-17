@@ -25,6 +25,7 @@ export const API = {
   NEWS: '/d2l/api/le/{le}/{ou}/news/',
   GRADE_OBJECTS: '/d2l/api/le/{le}/{ou}/grades/',
   GRADE_CATEGORIES: '/d2l/api/le/{le}/{ou}/grades/categories/',
+  GRADE_SETUP: '/d2l/api/le/{le}/{ou}/grades/setup/', // GradingSystem: "Weighted" | "Points" | "Formula"
   MY_GRADE_VALUES: '/d2l/api/le/{le}/{ou}/grades/values/myGradeValues/',
   MY_FINAL_GRADE: '/d2l/api/le/{le}/{ou}/grades/final/values/myGradeValue',
 };
