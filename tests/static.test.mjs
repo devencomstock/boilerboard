@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { validateMessage } from '../extension/src/lib/messages.js';
 import { parseExtendReply } from '../extension/src/content/keepalive.js';
 
@@ -28,6 +29,13 @@ test('manifest: MV3, exact permissions, strict CSP, no externally_connectable', 
   assert.doesNotMatch(manifest.name, /purdue/i); // no Purdue name or branding in the extension name
   for (const war of manifest.web_accessible_resources) assert.deepEqual([...war.matches].sort(), ['https://purdue.brightspace.com/*', 'https://www.gradescope.com/*']);
   for (const cs of manifest.content_scripts) for (const m of cs.matches) assert.match(m, /^https:\/\/(purdue\.brightspace\.com|www\.gradescope\.com)\/\*$/);
+});
+
+test('every shipped script parses (a syntax error would silently disable the extension)', () => {
+  for (const p of files.filter((f) => /\.m?js$/.test(f))) {
+    const r = spawnSync(process.execPath, ['--check', p], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${rel(p)}: ${String(r.stderr).split('\n').slice(0, 4).join(' ')}`);
+  }
 });
 
 test('manifest: every referenced file exists', () => {

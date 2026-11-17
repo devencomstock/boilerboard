@@ -57,6 +57,11 @@ export function suggestHidden(course, now) {
 const digits = (s) => (/(\d{3,5})/.exec(s || '') || [])[1] || '';
 const dept = (s) => (/([A-Za-z]{2,5})\s*-?\s*\d{3}/.exec(s || '') || [])[1]?.toUpperCase() || '';
 
+/** "wl.202710.ECE.36200.001" / "ECE 362" → "ECE 36200" / "ECE 362" (null if no course number). */
+export function gsCourseNumber(g) {
+  return courseNumber(String(g?.short || '').replace(/[._]/g, ' ')) || courseNumber(String(g?.name || '').replace(/[._]/g, ' '));
+}
+
 /** Auto-guess the Gradescope course for a Brightspace course by department + course number. */
 export function guessGradescope(course, gsCourses = []) {
   const num = courseNumber(course.name) || courseNumber(String(course.code || '').replace(/\./g, ' '));
@@ -64,7 +69,9 @@ export function guessGradescope(course, gsCourses = []) {
   const d = dept(num); const n = digits(num);
   let best = null; let bestScore = 0;
   for (const g of gsCourses) {
-    const hay = `${g.short || ''} ${g.name || ''}`;
+    // Gradescope courses linked from Brightspace are often named by their code,
+    // e.g. "wl.202710.ECE.36200.001": pull the course number out of that first.
+    const hay = gsCourseNumber(g) || `${g.short || ''} ${g.name || ''}`;
     const gd = dept(hay); const gn = digits(hay);
     if (!gn || gd !== d) continue;
     // "ECE 362" on Gradescope should match "ECE 36200" on Brightspace.
@@ -139,7 +146,7 @@ export function buildModel({ cache, user, now }) {
       if (g && g.current === false) continue;
       courseId = 'gs:' + gid;
       if (!courseById.has(courseId)) {
-        courseById.set(courseId, { id: courseId, nick: cleanLabel(g?.short || g?.name || 'Gradescope', NICK_MAX), name: g?.name || 'Gradescope course', color: '#7FD1C2', gsOnly: true });
+        courseById.set(courseId, { id: courseId, nick: cleanLabel(gsCourseNumber(g) || g?.short || g?.name || 'Gradescope', NICK_MAX), name: g?.name || 'Gradescope course', color: '#7FD1C2', gsOnly: true });
       }
     }
     raw.push({ ...it, courseId, source: 'GS' });

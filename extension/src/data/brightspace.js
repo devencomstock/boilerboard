@@ -1,6 +1,6 @@
 // Reads my own data from Brightspace's REST API (D2L "Valence") using the logged-in
 // session, and normalizes it. Endpoint paths live in ../config/endpoints.js.
-import { API, LINKS, COURSE_OFFERING_TYPE_ID, bsUrl } from '../config/endpoints.js';
+import { API, LINKS, COURSE_OFFERING_TYPE_ID, LANDING_ORG_TYPE_IDS, bsUrl } from '../config/endpoints.js';
 import { AuthError, HttpError, soft } from './http.js';
 import { parseDate, DAY, HOUR } from '../lib/time.js';
 import { trustedUrl } from '../lib/sanitize.js';
@@ -8,6 +8,7 @@ import { suggestHidden } from '../lib/model.js';
 
 const GRADE_STRUCTURE_TTL = 2 * HOUR;   // categories/weights rarely change
 const MAX_SUBMISSION_CHECKS = 12;       // per course, per sync
+const HOME_ORG_TYPES = new Set(LANDING_ORG_TYPE_IDS);
 const EXAM_RE = /\b(exam|midterm|final)\b/i;
 
 // A posted, non-zero grade on the linked grade item means the work was turned in.
@@ -221,5 +222,9 @@ export async function syncBrightspace({ client, now = Date.now(), prev = null, h
     versions: { lp, le }, courses, items, announcements, grades,
     // id of the organization org unit: its homepage (/d2l/home/{orgId}) is the one BoilerBoard replaces
     orgId: String(enrollments.find((e) => e.OrgUnit?.Type?.Id === 1)?.OrgUnit?.Id || '') || null,
+    // Every "landing" homepage BoilerBoard replaces: the organization (e.g. /d2l/home/6606) and the
+    // campus (e.g. /d2l/home/6824, where search engines link to). These ids are the same for everyone
+    // at the school; they are org-unit ids, not anything personal.
+    homeIds: enrollments.filter((e) => HOME_ORG_TYPES.has(e.OrgUnit?.Type?.Id) || /^(organization|campus)$/i.test(e.OrgUnit?.Type?.Code || '')).map((e) => String(e.OrgUnit.Id)),
   };
 }

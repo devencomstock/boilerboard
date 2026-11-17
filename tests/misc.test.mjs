@@ -276,6 +276,10 @@ test('model helpers: course numbers, terms, hiding suggestions, Gradescope match
   assert.equal(guessGradescope({ name: 'Fall 2026 ECE 36200 - M' }, gs).id, 'a');
   assert.equal(guessGradescope({ name: 'Fall 2026 ECE 36800' }, gs).id, 'b');
   assert.equal(guessGradescope({ name: 'Fall 2026 COM 21700' }, gs), null);
+  // Gradescope courses linked from Brightspace are named by their code
+  const linked = [{ id: 'x', short: 'wl.202710.MA.26600.890', name: 'Fall 2026 MA 26600' }, { id: 'y', short: 'wl.202710.ECE.36200.001', name: 'wl.202710.ECE.36200.001' }];
+  assert.equal(guessGradescope({ name: 'Fall 2026 ECE 36200-001 LEC', code: 'wl.202710.ECE.36200.001' }, linked).id, 'y');
+  assert.equal(guessGradescope({ name: 'Fall 2026 MA 26600 - Merge' }, linked).id, 'x');
 });
 
 test('demo mode: 5 courses, every task type, late window, zeros, announcements — all fake', () => {

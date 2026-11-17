@@ -13,6 +13,8 @@ import { send } from '../lib/messages.js';
 import { refreshSource } from '../data/sync.js';
 import { startKeepAlive } from './keepalive.js';
 import { startNativeNames } from './native-names.js';
+import { makeClient } from '../data/http.js';
+import { API, LANDING_ORG_TYPE_IDS, bsUrl } from '../config/endpoints.js';
 
 const de = document.documentElement;
 const mirror = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
@@ -32,14 +34,19 @@ export async function start() {
   if (isLogin() || document.getElementById('bb-sidebar-host')) return;
   const store = await createStore();
   const settings = () => store.state.user.settings;
-  const isHome = de.classList.contains('bb-is-home');
+  // Landing homepages: /d2l/home, or /d2l/home/{id} for the organization / campus org units.
+  const learned = () => { try { return (localStorage.getItem('bb.homeIds') || '').split(',').filter(Boolean); } catch { return []; } };
+  const homeIds = () => { const bs = store.state.cache?.bs; return [...new Set([...(bs?.homeIds || []), bs?.orgId, ...learned()].filter(Boolean).map(String))]; };
+  const pathId = (/^\/d2l\/home\/(\d+)\/?$/.exec(location.pathname) || [])[1] || null;
+  const homeNow = () => /^\/d2l\/home\/?$/.test(location.pathname) || (!!pathId && homeIds().includes(pathId));
+  let isHome = de.classList.contains('bb-is-home') || homeNow();
   const hosts = [];
   const syncTheme = () => {
     const t = settings().theme || 'gold';
     for (const el of [de, ...hosts]) applyTheme(el, t);
     de.setAttribute('data-bb-theme', t);
     mirror('bb.theme', t); mirror('bb.original', settings().original ? '1' : null);
-    const org = store.state.cache?.bs?.orgId; if (org) mirror('bb.orgId', String(org));
+    const ids = homeIds(); if (ids.length) mirror('bb.homeIds', ids.join(','));
   };
 
   // ---------------- sidebar (every page)
@@ -60,7 +67,8 @@ export async function start() {
 
   // ---------------- replaced homepage (org homepage only)
   let home = null;
-  if (isHome) {
+  async function mountHome() {
+    de.classList.add('bb-is-home');
     const host = document.createElement('div'); host.id = 'bb-home-host'; hosts.push(host);
     const { wrap, ready } = mountShadow(host);
     home = createHome(wrap, store);
@@ -84,6 +92,8 @@ export async function start() {
     }, true);
   }
 
+  if (isHome) await mountHome();
+
   // ---------------- navbar tools
   const keep = startKeepAlive(store);
   const toolsHost = document.createElement('span'); toolsHost.id = 'bb-navtools-host'; hosts.push(toolsHost);
@@ -91,7 +101,7 @@ export async function start() {
   const nav = createNavTools(tools.wrap, store, {
     isHome: () => isHome,
     keepAlive: () => keep.state(),
-    onToggleOriginal: isHome ? () => store.setSetting({ original: !settings().original }) : null,
+    onToggleOriginal: () => store.setSetting({ original: !settings().original }),
     onGrades: () => {
       if (home && !settings().original) { home.openGrades(); window.scrollTo(0, 0); } else {
         // From any other page, go to the homepage and open the Grades view there.
@@ -114,6 +124,23 @@ export async function start() {
   try { if (home && sessionStorage.getItem('bb.openGrades')) { sessionStorage.removeItem('bb.openGrades'); if (!settings().original) home.openGrades(); } } catch { /* ignore */ }
 
   startNativeNames(store);
+
+  // First time on an unfamiliar /d2l/home/{id}: ask Brightspace what kind of page it is (one small
+  // request). Organization and campus pages are landing homepages, so take over; the answer is
+  // remembered, so every later visit is replaced instantly with no flash.
+  if (!isHome && pathId && !(store.state.cache?.bs?.courses || []).some((c) => String(c.id) === pathId)) {
+    try {
+      const client = makeClient();
+      const versions = await client.json(bsUrl(API.VERSIONS));
+      const lp = versions.find((v) => v.ProductCode === 'lp')?.LatestVersion;
+      const info = lp ? await client.json(bsUrl(API.MY_ENROLLMENT, { lp, ou: pathId })) : null;
+      const type = info?.OrgUnit?.Type;
+      if (type && (LANDING_ORG_TYPE_IDS.includes(type.Id) || /^(organization|campus)$/i.test(type.Code || ''))) {
+        mirror('bb.homeIds', [...new Set([...homeIds(), pathId])].join(','));
+        isHome = true; await mountHome(); syncTheme(); nav.render();
+      }
+    } catch { /* not logged in or not enrolled there: leave the page alone */ }
+  }
 
   // ---------------- refresh on visit
   if (!store.state.demo) {

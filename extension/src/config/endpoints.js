@@ -14,6 +14,7 @@ export const API = {
   VERSIONS: '/d2l/api/versions/',
   WHOAMI: '/d2l/api/lp/{lp}/users/whoami',
   ENROLLMENTS: '/d2l/api/lp/{lp}/enrollments/myenrollments/?pageSize=100',
+  MY_ENROLLMENT: '/d2l/api/lp/{lp}/enrollments/myenrollments/{ou}', // one org unit: tells us its type
   DROPBOX_FOLDERS: '/d2l/api/le/{le}/{ou}/dropbox/folders/',
   DROPBOX_MY_SUBMISSIONS: '/d2l/api/le/{le}/{ou}/dropbox/folders/{id}/submissions/mysubmissions/',
   QUIZZES: '/d2l/api/le/{le}/{ou}/quizzes/',
@@ -54,6 +55,10 @@ export const LINKS = {
 
 // Brightspace org-unit type id for a course offering (anything else is "junk": groups, campus, org).
 export const COURSE_OFFERING_TYPE_ID = 3;
+// Org-unit types whose homepage is a "landing" page BoilerBoard replaces:
+// 1 = Organization (e.g. /d2l/home/6606), 105 = Campus (e.g. /d2l/home/6824, where search engines link).
+// These ids are the same for every student; they are not personal and not tokens.
+export const LANDING_ORG_TYPE_IDS = [1, 105];
 
 export function fill(template, vars) {
   return template.replace(/\{(\w+)\}/g, (_, k) => {

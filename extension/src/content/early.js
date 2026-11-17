@@ -5,15 +5,17 @@
 (() => {
   if (window.top !== window) return;
   const de = document.documentElement;
-  let orgId = null; let original = false; let theme = null;
+  let homeIds = []; let original = false; let theme = null;
   try {
-    orgId = localStorage.getItem('bb.orgId');
+    homeIds = (localStorage.getItem('bb.homeIds') || '').split(',').filter(Boolean);
     original = localStorage.getItem('bb.original') === '1';
     theme = localStorage.getItem('bb.theme');
   } catch { /* storage blocked: fall through with defaults */ }
   const path = location.pathname.replace(/\/+$/, '');
-  // Replace ONLY the main org homepage; course homepages (/d2l/home/{orgUnitId}) stay native.
-  const isHome = path === '/d2l/home' || (!!orgId && path === '/d2l/home/' + orgId);
+  // Replace ONLY the landing homepages: /d2l/home, and /d2l/home/{id} where id is the organization
+  // or campus (e.g. 6606, 6824). Course homepages (/d2l/home/{courseId}) stay native.
+  const m = /^\/d2l\/home\/(\d+)$/.exec(path);
+  const isHome = path === '/d2l/home' || (!!m && homeIds.includes(m[1]));
   de.classList.add('bb-on');
   if (theme) de.setAttribute('data-bb-theme', theme);
   if (!isHome) return;
