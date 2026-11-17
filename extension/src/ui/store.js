@@ -1,6 +1,6 @@
 // One store per page/context. Holds the loaded state (my edits + source data + view model),
 // re-loads when storage changes anywhere, and exposes every action the UI can take.
-import { loadState, simulateProfessor } from '../data/sync.js';
+import { loadState, simulateProfessor, refreshAll } from '../data/sync.js';
 import { saveSection, onStorageChanged, local, CACHE_KEYS } from '../lib/storage.js';
 import { send } from '../lib/messages.js';
 import { cleanLabel, safeColor, userUrl } from '../lib/sanitize.js';
@@ -155,7 +155,8 @@ export async function createStore() {
     async refresh() {
       if (store.state.demo) return { demo: true };
       store.ui.refreshing = true; store.emit();
-      const r = await send('refresh', { manual: true });
+      // an out-of-date background worker would save data without newer fields: fetch from this page
+      const r = store.ui.staleWorker ? await refreshAll({ mode: 'content-script', manual: true }) : await send('refresh', { manual: true });
       store.ui.refreshing = false; await reload();
       return r;
     },

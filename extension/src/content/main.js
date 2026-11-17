@@ -9,7 +9,7 @@ import { createHome } from '../ui/home.js';
 import { createSidebar } from '../ui/sidebar.js';
 import { createNavTools } from '../ui/navtools.js';
 import { applyTheme } from '../ui/themes.js';
-import { send } from '../lib/messages.js';
+import { send, CODE_REV } from '../lib/messages.js';
 import { refreshSource } from '../data/sync.js';
 import { startKeepAlive } from './keepalive.js';
 import { startNativeNames } from './native-names.js';
@@ -147,6 +147,15 @@ export async function start() {
 
   // ---------------- refresh on visit
   if (!store.state.demo) {
+    // An out-of-date background worker (extension not reloaded after an update) would keep
+    // writing data without the newer fields. Fetch from this tab instead, and say so.
+    const st = await send('status');
+    if (st && st.rev !== CODE_REV) {
+      store.setUi({ staleWorker: true });
+      await refreshSource('bs', { mode: 'content-script', manual: true });
+      await store.reload?.();
+      return;
+    }
     const r = await send('refresh', { manual: false });
     // If the service worker's own requests were bounced to a login page while this tab is
     // clearly logged in, fetch from here instead (same-origin, session certain to apply).

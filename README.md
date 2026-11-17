@@ -33,12 +33,18 @@ git pull
 ```
 
 Then open `chrome://extensions` and press the reload arrow on the BoilerBoard card, and
-reload any open Brightspace tabs.
+reload any open Brightspace tabs. Reloading only the Brightspace tab is not enough: Chrome
+keeps running the old background worker. If that happens, the homepage shows a banner
+saying so and fetches with the new code from the page until you reload the card.
+
+Errors listed on the card stay there until you press **Clear all**, so an old error can
+still show after it has been fixed.
 
 ## Features
 
 | Feature | Where | Notes |
 | --- | --- | --- |
+| Getting-started tour | Homepage, first visit | Walks through every feature, pointing at each control. Skip at any step; replay from the navbar gear (**Tour**) or Settings → Features. |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
 | Week strip | Homepage | One dot per course with something due that day (faded once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
 | Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Evening exams from Purdue's published schedule and exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |

@@ -1,5 +1,9 @@
 // Messages between pages/content scripts and the service worker.
 // Every message is validated: it must come from this extension and have a known shape.
+// Bump when the background worker gains something the pages rely on. Pages compare it with the
+// worker's: Chrome keeps running the old worker until the extension is reloaded on its card.
+export const CODE_REV = 3;
+
 export const MESSAGES = {
   refresh: (m) => typeof m.manual === 'boolean',
   'open-options': () => true,

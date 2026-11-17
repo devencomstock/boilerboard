@@ -108,3 +108,12 @@ test('keep-alive: parses Brightspace\'s session reply', () => {
   assert.deepEqual(parseExtendReply('while(1);{"Data":{"session":{"HasExpired":true,"KeepAlive":false}}}'), { expired: true, keepAlive: false });
   assert.equal(parseExtendReply('<html>login</html>').unreadable, true);
 });
+
+test('tour: every step has a title and text, and points at a known place', async () => {
+  const { STEPS } = await import('../extension/src/ui/tour.js');
+  assert.ok(STEPS.length >= 8);
+  for (const s of STEPS) {
+    assert.ok(s.title && s.text.length);
+    if (s.at) assert.ok(['home', 'side', 'nav'].includes(s.at[0]) && typeof s.at[1] === 'string');
+  }
+});

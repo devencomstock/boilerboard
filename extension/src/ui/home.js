@@ -7,6 +7,7 @@ import { PALETTE, PERSONAL, NICK_MAX } from '../lib/model.js';
 import { makeSanitizer } from '../lib/sanitize.js';
 import { send } from '../lib/messages.js';
 import { createGrades } from './grades.js';
+import { createTour } from './tour.js';
 
 export function createHome(wrap, store) {
   wrap.classList.add('home');
@@ -17,6 +18,7 @@ export function createHome(wrap, store) {
   wrap.append(main, layer);
   const grades = createGrades({ view: gradesView, layer, wrap, store, back: () => store.setUi({ view: 'home' }) });
   let showHidden = false; let editor = null; let dragId = null;
+  const tour = createTour({ layer, store });
 
   // ------------------------------------------------------------ header
   function sourcePill(label, src, loginUrl, now, demo) {
@@ -269,6 +271,7 @@ export function createHome(wrap, store) {
     const pastCount = hidden.filter((c) => c.autoHidden === 'past semester' || c.autoHidden === 'ended').length;
     const kids = [
       header(model, now, demo),
+      store.ui.staleWorker ? h('div', { class: 'banner' }, icon('triangle-alert', 15), h('span', { class: 'grow1' }, 'BoilerBoard was updated, but Chrome is still running the old version in the background, so reminders and background refreshes use old code. Open chrome://extensions and press the reload arrow on the BoilerBoard card. This page fetches with the new version meanwhile.')) : null,
       demo ? h('div', { class: 'banner' }, icon('info', 15), h('span', { class: 'grow1' }, 'Demo mode: everything on this page is fake sample data.'), h('button', { class: 'btn sm', onclick: () => store.setSetting({ demo: false }) }, 'Turn off')) : null,
       noData ? h('div', { class: 'banner' }, icon(model.sources.bs.needsLogin ? 'log-in' : 'info', 15),
         h('span', { class: 'grow1' }, model.sources.bs.needsLogin ? 'Please log in to Brightspace again, then press Refresh.' : 'No Brightspace data yet. BoilerBoard is fetching your courses; this takes a moment the first time.'),
@@ -293,6 +296,11 @@ export function createHome(wrap, store) {
     ];
     fill(homeView, ...kids.flat(Infinity).filter(Boolean));
     renderEditor();
+    // first visit (or "show the tour again" in Settings): start once the page has drawn
+    if (store.state.user.settings.tourDone !== true && !tour.active) {
+      const go = () => { if (store.ui.view !== 'grades' && store.state.user.settings.tourDone !== true) tour.start(); };
+      requestAnimationFrame(go); setTimeout(go, 800); // start() runs once; the timer covers tabs that are not drawing yet
+    }
   }
 
   store.subscribe(render);

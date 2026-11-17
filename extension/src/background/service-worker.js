@@ -3,7 +3,7 @@
 // Gradescope fetches in src/data/.
 import { refreshAll, loadState, REFRESH_PERIOD_MIN } from '../data/sync.js';
 import { local, CACHE_KEYS, expireCache } from '../lib/storage.js';
-import { validateMessage } from '../lib/messages.js';
+import { validateMessage, CODE_REV } from '../lib/messages.js';
 import { countDueSoon, countOverdue } from '../lib/tasks.js';
 import { dueNotifications, nextNotificationTime, notificationText, pruneSent, badgeState } from '../lib/notify.js';
 import { trustedUrl } from '../lib/sanitize.js';
@@ -92,7 +92,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'recompute': await recompute(); return { ok: true };
       case 'open-options': await chrome.runtime.openOptionsPage(); return { ok: true };
       case 'open-url': { const url = trustedUrl(msg.url); if (url) await chrome.tabs.create({ url }); return { ok: !!url }; }
-      case 'status': return { ok: true, version: chrome.runtime.getManifest().version };
+      case 'status': return { ok: true, version: chrome.runtime.getManifest().version, rev: CODE_REV };
       default: return { ok: false };
     }
   })().then(sendResponse, (e) => sendResponse({ ok: false, error: String(e?.message || e).slice(0, 120) }));

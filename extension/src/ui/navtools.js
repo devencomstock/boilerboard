@@ -27,7 +27,7 @@ export function createNavTools(wrap, store, { onGrades = null, onToggleOriginal 
       h('div', { class: 'grp' }, 'Notifications'),
       [['d3', '3 days before'], ['h24', '24 hours before'], ['h1', '1 hour before']].map(([k, l]) =>
         h('div', { class: 'prow' }, l, sw(s.notify[k], () => store.setNotify(k, !s.notify[k]), `Notify ${l}`))),
-      h('div', { class: 'foot' }, h('button', { class: 'btn sm', onclick: () => { send('open-options'); closePop(); } }, icon('settings', 13), 'All settings'),
+      h('div', { class: 'foot' }, isHome() ? h('button', { class: 'btn sm', onclick: () => { closePop(); store.setSetting({ tourDone: false }); } }, 'Tour') : null, h('button', { class: 'btn sm', onclick: () => { send('open-options'); closePop(); } }, icon('settings', 13), 'All settings'),
         h('button', { class: 'btn gold sm', onclick: closePop }, 'Done')));
   }
   function closePop() { if (pop) { pop.remove(); pop = null; } }
