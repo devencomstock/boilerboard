@@ -244,3 +244,34 @@ test('switching a points scheme to category weights uses the weights', () => {
   delete s.pooled; s.categories[0].weight = 50; s.categories[1].weight = 50;
   near(G.courseGrade(s, sc, 'bs'), 75);
 });
+
+// ---------------------------------------------------------------- per-item solver, category order
+test('what do I need on one item: weighted final exam', () => {
+  // 60% of the grade is in at 80%; the final is the other 40%
+  const { scheme, scores } = make([['Work', 60, 0, [80]], ['Final', 40, 0, [null]]]);
+  const r = G.solveItemNeeded(scheme, scores, 'c1i0', 86);
+  assert.equal(r.state, 'need'); near(r.points, 95); near(r.x, 95); // 0.6*80 + 0.4*95 = 86
+  assert.equal(G.solveItemNeeded(scheme, scores, 'c1i0', 48).state, 'locked');
+  assert.equal(G.solveItemNeeded(scheme, scores, 'c1i0', 90).state, 'extra'); // needs 105
+  const out = G.solveItemNeeded(scheme, scores, 'c1i0', 99);
+  assert.equal(out.state, 'impossible'); near(out.best, 88);
+  assert.equal(G.solveItemNeeded(scheme, scores, 'c0i0', 90).state, 'none'); // already graded
+});
+
+test('what do I need on one item: other ungraded items stay out unless given a what-if', () => {
+  const { scheme, scores } = make([['Exams', 100, 0, [70, null, null]]]);
+  near(G.solveItemNeeded(scheme, scores, 'c0i1', 80).points, 90);  // (70 + 90) / 2
+  scores.c0i2 = { bs: null, me: null, wi: 100 };
+  near(G.solveItemNeeded(scheme, scores, 'c0i1', 80).points, 70);  // (70 + 70 + 100) / 3
+  assert.deepEqual(G.openItems(scheme, scores).map((o) => o.item.id), ['c0i1', 'c0i2']);
+});
+
+test('categories can be reordered and inserted anywhere', () => {
+  const { scheme } = make([['A', 50, 0, [1]], ['B', 50, 0, [1]]]);
+  assert.equal(G.shiftCategory(scheme, scheme.categories[1].id, -1), true);
+  assert.deepEqual(scheme.categories.map((c) => c.name), ['B', 'A']);
+  assert.equal(G.shiftCategory(scheme, scheme.categories[0].id, -1), false);
+  G.insertCategory(scheme, 1);
+  assert.deepEqual(scheme.categories.map((c) => c.name), ['B', 'New category', 'A']);
+  assert.equal(scheme.categories[1].items.length, 1);
+});

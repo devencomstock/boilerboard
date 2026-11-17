@@ -50,10 +50,11 @@ export async function createStore() {
       const ov = user().tasks.ov; ov[taskId] = { ...(ov[taskId] || {}), p: (t.prio % 3) + 1 };
       return save('tasks');
     },
-    async addTask({ title, courseId, due, prio }) {
+    /** `exam: true` adds an exam date (shown in the homepage countdowns, never "overdue"). */
+    async addTask({ title, courseId, due, prio, exam = false }) {
       const clean = cleanLabel(title, 140);
       if (!clean || !Number.isFinite(due)) return null;
-      user().tasks.manual.push({ id: 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2 });
+      user().tasks.manual.push({ id: 'm:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: clean, courseId: String(courseId || 'me'), due, prio: [1, 2, 3].includes(prio) ? prio : 2, ...(exam ? { exam: true } : {}) });
       return save('tasks');
     },
     async deleteTask(taskId) {

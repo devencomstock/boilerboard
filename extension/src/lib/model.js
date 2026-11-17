@@ -155,7 +155,7 @@ export function buildModel({ cache, user, now }) {
   const merged = dedupe(raw);
   for (const m of user.tasks.manual || []) {
     const courseId = m.courseId && (visible.has(String(m.courseId)) || courseById.has(String(m.courseId))) ? String(m.courseId) : 'me';
-    merged.push({ id: m.id, source: 'M', type: 'manual', courseId, title: cleanLabel(m.title, 140), due: m.due, lateUntil: null, url: null, submitted: false, basePrio: m.prio });
+    merged.push({ id: m.id, source: 'M', type: m.exam === true ? 'exam' : 'manual', courseId, title: cleanLabel(m.title, 140), due: m.due, lateUntil: null, url: null, submitted: false, basePrio: m.prio });
   }
   const ov = user.tasks.ov || {};
   const tasks = merged.filter((t) => Number.isFinite(t.due)).map((t) => {

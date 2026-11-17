@@ -149,3 +149,14 @@ test('week progress and week strip', () => {
   assert.equal(strip[0].load, 0.5); assert.equal(strip[2].load, 0); assert.equal(strip[4].total, 0);
   assert.equal(weekStart(NOW), startOfDay(NOW)); assert.equal(addDays(weekStart(NOW), 7), at(23, 0, 0));
 });
+
+test('exam countdowns: upcoming exams only, soonest first, calendar-day labels', async () => {
+  const { upcomingExams, countdownLabel } = await import('../extension/src/lib/tasks.js');
+  const now = new Date(2026, 10, 16, 21, 0).getTime(); const D = 24 * 3600 * 1000;
+  const tasks = [
+    { id: 'a', type: 'exam', due: now + 4 * D }, { id: 'b', type: 'exam', due: now + 5 * 3600 * 1000 }, // tomorrow 2am
+    { id: 'c', type: 'exam', due: now - D }, { id: 'd', type: 'assignment', due: now + D }, { id: 'e', type: 'exam', due: now + 3600 * 1000 },
+  ];
+  assert.deepEqual(upcomingExams(tasks, now).map((x) => [x.task.id, x.text]), [['e', 'Today'], ['b', 'Tomorrow'], ['a', 'in 4 days']]);
+  assert.equal(countdownLabel(now + 30 * D, now).days, 30);
+});

@@ -41,6 +41,7 @@ reload any open Brightspace tabs.
 | --- | --- | --- |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
 | Week strip | Homepage | One dot per course with something due that day (dimmed once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. |
+| Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). |
 | Course cards | Homepage | Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
 | Task sidebar | Every Brightspace page | Streak, stats, weekly rings, task list with filters, hide-completed and add-a-task. Collapse with the arrow (remembered). It is not injected while you are taking a quiz. |
@@ -50,7 +51,7 @@ reload any open Brightspace tabs.
 | Badge | Toolbar icon | Unfinished tasks due in the next 48 hours; red if anything is overdue. |
 | Notifications | Desktop | 3 days, 24 hours and 1 hour before a deadline, only if unfinished, never duplicated, each timing switchable. Never include grades. |
 | Grades view | Navbar **Grades** pill, or a card's **Grades** button | The only place grades appear. Shows what Brightspace shows next to your real grade. |
-| Grade predictor | Grades → Open | Enter scores for items that are ungraded or posted as 0, try what-ifs, pick a target. **Edit scheme** changes categories, weights, drops, points vs. percent, extra credit, extra items and the letter scale. When the professor posts a real grade it replaces your entry and you get a notice. |
+| Grade predictor | Grades → Open | Enter scores for items that are ungraded or posted as 0, try what-ifs, pick a target, and ask what you need on everything remaining or on one item (say, the final). **Edit scheme** is where you match the syllabus by hand: category weights or total points, drops, points vs. percent, extra credit, the letter scale, and adding, inserting, reordering or moving categories and items. BoilerBoard does not read syllabi. When the professor posts a real grade it replaces your entry and you get a notice. |
 | Keep-alive | Navbar pill | On by default. See below. |
 | Export to phone | Homepage button | Downloads `boilerboard.ics` with every unfinished deadline. In Google Calendar: Settings → Import & export → Import. |
 | Themes | Navbar gear, or Settings | Old Gold, Rush, Steel, Field. Also restyles Brightspace's navbar and link/button accents. |

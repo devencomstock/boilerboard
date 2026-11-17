@@ -191,3 +191,17 @@ export function weekStrip(tasks, now) {
   days.forEach((d) => { d.load = d.open / max; });
   return days;
 }
+
+// ------------------------------------------------------------- exam countdowns
+
+/** "Today" / "Tomorrow" / "in 4 days", counted in calendar days. */
+export function countdownLabel(due, now) {
+  const days = Math.round((startOfDay(due) - startOfDay(now)) / DAY);
+  return { days, text: days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `in ${days} days` };
+}
+
+/** Exams that have not happened yet (from Brightspace's calendar or added by hand), soonest first. */
+export function upcomingExams(tasks, now, limit = 8) {
+  return tasks.filter((t) => t.type === 'exam' && t.due >= now).sort((a, b) => a.due - b.due).slice(0, limit)
+    .map((t) => ({ task: t, ...countdownLabel(t.due, now) }));
+}

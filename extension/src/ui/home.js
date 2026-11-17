@@ -1,8 +1,8 @@
 // The replaced Brightspace homepage: header, week strip, course cards, announcements.
 // Grades never appear here; they live only in the Grades view (./grades.js).
 import { h, clear, fill, icon, TYPE_ICON, toast, download } from './dom.js';
-import { dueLabel, weekStrip, countDueSoon, countOverdue, isPastEvent, bucketOf } from '../lib/tasks.js';
-import { DOW, fmtLongDate, ago, greeting, weekEnd, sameDay } from '../lib/time.js';
+import { dueLabel, weekStrip, countDueSoon, countOverdue, isPastEvent, bucketOf, upcomingExams } from '../lib/tasks.js';
+import { DOW, HOUR, fmtLongDate, fmtDay, fmtTime, ago, greeting, weekEnd, sameDay, startOfDay, addDays, toLocalInput } from '../lib/time.js';
 import { PALETTE, PERSONAL, NICK_MAX } from '../lib/model.js';
 import { makeSanitizer } from '../lib/sanitize.js';
 import { send } from '../lib/messages.js';
@@ -67,6 +67,46 @@ export function createHome(wrap, store) {
     }));
   }
 
+  // ------------------------------------------------------------ exam countdowns
+  // Exams come from Brightspace's calendar when the instructor put them there; anything
+  // else the student adds here (or with "Add a task" → Exam in the sidebar).
+  function exams(model, now) {
+    const list = upcomingExams(model.tasks, now);
+    if (!list.length) return h('div', { class: 'exams' }, h('div', { class: 'empty' }, icon('target', 15), 'No upcoming exams found. Add your exam dates so they count down here.'));
+    return h('div', { class: 'exams' }, list.map(({ task: t, days, text }) => {
+      const c = model.courseById.get(t.courseId) || PERSONAL;
+      return h('div', { class: `exam ${days <= 2 ? 'soon' : ''}`, title: `${c.nick}: ${t.title}` },
+        h('div', { class: 'bar', style: { background: c.personal ? '#8B8780' : c.color } }),
+        h('div', { class: 'info' },
+          h('div', { class: 'cd num' }, text),
+          h('div', { class: 't' }, h('span', { style: { color: c.personal ? 'var(--muted)' : c.color } }, c.nick), ' · ', t.title),
+          h('div', { class: 'when' }, `${fmtDay(t.due)} · ${fmtTime(t.due)}`)),
+        t.source === 'M' ? h('button', { class: 'icon-btn sm', title: 'Remove this exam date', 'aria-label': `Remove ${t.title}`, onclick: () => store.deleteTask(t.id) }, icon('x', 13)) : null);
+    }));
+  }
+  function openExamForm(anchor) {
+    closeEditor();
+    const r = anchor.getBoundingClientRect();
+    const { model } = store.state;
+    const title = h('input', { class: 'field', placeholder: 'e.g., Midterm 2', maxlength: 140, required: true, 'aria-label': 'Exam name' });
+    const course = h('select', { class: 'field', 'aria-label': 'Course' }, [...model.courses, PERSONAL].map((c) => h('option', { value: c.id }, c.nick)));
+    const when = h('input', { class: 'field', type: 'datetime-local', required: true, 'aria-label': 'Exam date and time', value: toLocalInput(addDays(startOfDay(Date.now()), 7) + 18 * HOUR) });
+    const el = h('form', { class: 'pop', role: 'dialog', 'aria-label': 'Add an exam date', style: { width: '292px', top: `${Math.max(12, Math.min(r.bottom + 8, window.innerHeight - 290))}px`, left: `${Math.max(12, Math.min(r.right - 292, window.innerWidth - 304))}px` },
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const due = new Date(when.value).getTime();
+        if (!title.value.trim() || !Number.isFinite(due)) return;
+        await store.addTask({ title: title.value, courseId: course.value, due, prio: 3, exam: true });
+        closeEditor(); toast(wrap, 'Exam added');
+      } },
+    h('h4', null, 'Add an exam date'),
+    h('div', { class: 'grp', style: { marginTop: '4px' } }, 'Course'), course,
+    h('div', { class: 'grp' }, 'Exam'), title,
+    h('div', { class: 'grp' }, 'Date and time'), when,
+    h('div', { class: 'foot' }, h('button', { class: 'btn sm', type: 'button', onclick: closeEditor }, 'Cancel'), h('button', { class: 'btn gold sm', type: 'submit' }, 'Add exam')));
+    editor = { id: null, el, form: true }; layer.appendChild(el); title.focus();
+  }
+
   // ------------------------------------------------------------ course cards
   function card(c, model, now) {
     // same rule as the task list: long-stale unfinished items don't count as "next up"
@@ -128,7 +168,7 @@ export function createHome(wrap, store) {
     editor = { id, el }; layer.appendChild(el); renderEditor(true);
   }
   function renderEditor(focus = false) {
-    if (!editor) return;
+    if (!editor || editor.form) return; // the exam form keeps its own inputs across re-renders
     const c = store.state.model.allCourses.find((x) => x.id === editor.id);
     if (!c) return closeEditor();
     const nameInput = h('input', { class: 'field', value: c.nick === c.defaultNick && !c.customized ? c.nick : c.nick, maxlength: NICK_MAX, 'aria-label': 'Display name',
@@ -207,6 +247,9 @@ export function createHome(wrap, store) {
         h('button', { class: 'btn sm', onclick: () => store.setUi({ view: 'grades' }) }, 'Open Grades'))),
       h('div', { class: 'section-title' }, h('h2', null, 'This week'), h('span', { class: 'hint' }, 'Click a day to filter your task list')),
       week(model, now),
+      h('div', { class: 'section-title' }, h('h2', null, 'Exams'),
+        h('span', { class: 'hint' }, h('button', { onclick: (e) => { e.stopPropagation(); openExamForm(e.currentTarget); } }, '+ add an exam date'))),
+      exams(model, now),
       h('div', { class: 'section-title' }, h('h2', null, 'Courses'),
         h('span', { class: 'hint' }, 'Drag the handle to reorder',
           hidden.length ? [' · ', h('button', { onclick: () => { showHidden = !showHidden; render(); } }, showHidden ? 'hide hidden' : `${hidden.length} hidden${pastCount ? ' (past semesters)' : ''}`)] : null)),

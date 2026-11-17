@@ -135,6 +135,43 @@ export function solveNeeded(scheme, scores, target) {
   return { state: x > 100 ? 'extra' : 'need', x };
 }
 
+/** Items with no actual score yet (the ones "what do I need on this?" can be asked about). */
+export function openItems(scheme, scores) {
+  return scheme.categories.flatMap((c) => c.items.filter((i) => i.max > 0 && effective(scores[i.id]) === null).map((item) => ({ item, cat: c })));
+}
+
+/**
+ * What do I need on ONE item to reach `target` percent? Everything already graded counts,
+ * plus any what-if scores; other items with no score are left out, exactly as in the
+ * current grade. Same states as solveNeeded, with `points` (out of item.max) and `x` (percent).
+ */
+export function solveItemNeeded(scheme, scores, itemId, target) {
+  const hit = openItems(scheme, scores).find((o) => o.item.id === itemId);
+  if (!hit) return { state: 'none' };
+  const { item } = hit;
+  const g = (pts) => courseGrade(scheme, { ...scores, [itemId]: { ...(scores[itemId] || {}), wi: pts } }, 'proj') ?? 0;
+  const top = item.ec ? item.max : item.max * 1.2;
+  if (g(0) >= target) return { state: 'locked', max: item.max };
+  if (g(top) < target) return { state: 'impossible', max: item.max, best: g(item.max) };
+  let lo = 0; let hi = top;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (g(mid) >= target) hi = mid; else lo = mid; }
+  const points = Math.ceil(hi * 100 - 1e-6) / 100;
+  return { state: points > item.max ? 'extra' : 'need', points, x: (points / item.max) * 100, max: item.max };
+}
+
+/** Move a category up or down (dir = -1 | 1), or insert a new one at an index. */
+export function shiftCategory(scheme, catId, dir) {
+  const i = scheme.categories.findIndex((c) => c.id === catId); const j = i + dir;
+  if (i < 0 || j < 0 || j >= scheme.categories.length) return false;
+  [scheme.categories[i], scheme.categories[j]] = [scheme.categories[j], scheme.categories[i]];
+  return true;
+}
+export function insertCategory(scheme, index) {
+  const cat = { id: uid(), name: 'New category', weight: 0, drop: 0, mode: 'percent', items: [{ id: uid(), bs: null, name: 'Item 1', max: 100 }] };
+  scheme.categories.splice(Math.max(0, Math.min(index, scheme.categories.length)), 0, cat);
+  return cat;
+}
+
 /** Counts for the overview badges. */
 export function entryStats(scheme, scores) {
   let mine = 0; let zeros = 0;

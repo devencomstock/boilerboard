@@ -88,6 +88,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
     const vBs = h('div', { class: 'v num' }); const vReal = h('div', { class: 'v num' }); const vProj = h('div', { class: 'v num' });
     const targets = h('div', { class: 'targets' }); const need = h('div', { class: 'need' });
     const avgEls = new Map();
+    const needOpen = G.openItems(work, scores);
     const pctWith = (el, pct) => { fill(el, G.fmtPct(pct, 2), pct !== null ? h('small', null, G.letter(pct, work.scale)) : null); };
     function updateSummary() {
       const s = G.summary(work, scores);
@@ -98,10 +99,22 @@ export function createGrades({ view, layer, wrap, store, back }) {
         G.TARGETS.map(([l, v]) => h('button', { class: `tgt ${target === v ? 'on' : ''}`, onclick: () => { target = v; store.setGradePref(cid, { target: v }); } }, `${l} (${v}%)`)),
         h('input', { class: `field tgt-custom`, type: 'number', min: '0', max: '120', step: '0.5', placeholder: 'Custom', title: 'Custom target percent', 'aria-label': 'Custom target percent', dataset: { fk: 'target' }, value: isPreset ? '' : show(target),
           onchange: (e) => { const v = num(e.target.value); if (v !== null) store.setGradePref(cid, { target: Math.max(0, Math.min(150, v)) }); } }));
-      const r = G.solveNeeded(work, scores, target);
       const L = G.TARGETS.find(([, v]) => v === target)?.[0] || `${show(target)}%`;
       const art = /^(A|8|11|18)/.test(L) ? 'an' : 'a';
       clear(need);
+      const one = modal.needItem ? G.openItems(work, scores).find((o) => o.item.id === modal.needItem) : null;
+      if (one) { // "what do I need on this one exam?"
+        const q = G.solveItemNeeded(work, scores, one.item.id, target);
+        const nm = h('b', null, one.item.name);
+        const pts = (p) => h('b', { class: 'num' }, `${show(p)} / ${show(q.max)}`);
+        if (q.state === 'need') need.append('You need ', pts(q.points), ` (${q.x.toFixed(1)}%) on `, nm, ` for ${art} `, h('b', null, L), '.');
+        else if (q.state === 'extra') need.append('You would need ', pts(q.points), ' on ', nm, ` for ${art} `, h('b', null, L), '. ', h('span', { class: 'bad' }, 'More than full marks.'));
+        else if (q.state === 'locked') need.append(h('span', { class: 'good' }, `${L} holds`), ' even with a 0 on ', nm, '.');
+        else need.append(h('span', { class: 'bad' }, `${L} is out of reach`), ' with ', nm, ` alone: a perfect score gets you to ${G.fmtPct(q.best)}.`);
+        need.append(h('div', { style: { fontSize: '11.5px', color: 'var(--dim)', marginTop: '4px' } }, 'Counts your graded work and what-ifs. Other items without a score are left out until you give them a what-if.'));
+        return;
+      }
+      const r = G.solveNeeded(work, scores, target);
       if (r.state === 'need') need.append('You need an average of ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '.');
       else if (r.state === 'extra') need.append('You would need ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '. ', h('span', { class: 'bad' }, 'Needs extra credit.'));
       else if (r.state === 'locked') need.append(h('span', { class: 'good' }, `${L} locked in`), ", even with zeros on what's left.");
@@ -165,6 +178,9 @@ export function createGrades({ view, layer, wrap, store, back }) {
               h('option', { value: 'points', selected: cat.mode !== 'percent' }, 'points'), h('option', { value: 'percent', selected: cat.mode === 'percent' }, 'percent'))),
           h('label', { class: 'mini edit-only', title: 'Whole category is extra credit: adds to your grade without adding weight' },
             h('input', { type: 'checkbox', checked: !!cat.ec, onchange: (e) => { if (e.target.checked) cat.ec = true; else delete cat.ec; saveScheme(); } }), 'Extra credit'),
+          h('button', { class: 'icon-btn sm edit-only', title: 'Move category up', 'aria-label': `Move ${cat.name} up`, disabled: work.categories[0] === cat, onclick: () => { if (G.shiftCategory(work, cat.id, -1)) saveScheme(); } }, icon('arrow-up', 14)),
+          h('button', { class: 'icon-btn sm edit-only', title: 'Move category down', 'aria-label': `Move ${cat.name} down`, disabled: work.categories[work.categories.length - 1] === cat, onclick: () => { if (G.shiftCategory(work, cat.id, 1)) saveScheme(); } }, icon('arrow-down', 14)),
+          h('button', { class: 'icon-btn sm edit-only', title: 'Insert a new category above this one', 'aria-label': `Insert a category above ${cat.name}`, onclick: () => { G.insertCategory(work, work.categories.indexOf(cat)); saveScheme(); } }, icon('plus', 14)),
           h('button', { class: 'icon-btn sm edit-only', title: 'Remove category', 'aria-label': `Remove category ${cat.name}`, onclick: () => {
             work.removed = [...new Set([...(work.removed || []), ...cat.items.map((i) => i.bs).filter(Boolean)])];
             work.categories = work.categories.filter((c) => c.id !== cat.id); saveScheme();
@@ -173,7 +189,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
         items));
     }
     if (!work.categories.length) cats.appendChild(h('div', { class: 'empty' }, icon('info', 15), 'Brightspace has no grade items for this course yet. Use “Edit scheme” to build the syllabus grading scheme yourself.'));
-    cats.appendChild(h('button', { class: 'btn sm edit-only', style: { alignSelf: 'flex-start' }, onclick: () => { work.categories.push({ id: G.newId(), name: 'New category', weight: 0, drop: 0, mode: 'percent', items: [{ id: G.newId(), bs: null, name: 'Item 1', max: 100 }] }); saveScheme(); } }, icon('plus', 13), 'Add category'));
+    cats.appendChild(h('button', { class: 'btn sm edit-only', style: { alignSelf: 'flex-start' }, onclick: () => { G.insertCategory(work, work.categories.length); saveScheme(); } }, icon('plus', 13), 'Add category'));
     const totalW = G.totalWeight(work);
     if (pooled && work.categories.length) cats.appendChild(h('div', { class: 'need view-only' }, 'This course is graded by total points: points earned ÷ points possible across every item. If the syllabus gives category percentages instead, switch it in “Edit scheme”.'));
     else if (work.categories.length && Math.abs(totalW - 100) > 0.01) cats.appendChild(h('div', { class: 'need' }, h('span', { class: 'bad' }, `Weights add up to ${show(totalW)}%`), '; they should total 100%.',
@@ -197,7 +213,13 @@ export function createGrades({ view, layer, wrap, store, back }) {
           h('div', { class: 'sbox bsbox', title: d.bs.final ? `Brightspace's own final grade: ${G.fmtPct(d.bs.final.den ? (d.bs.final.num / d.bs.final.den) * 100 : null, 2)}` : 'What the gradebook adds up to right now, zeros included' }, h('div', { class: 'l' }, 'Brightspace shows'), vBs),
           h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Your real grade'), vReal),
           h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'Projected (what-ifs)'), vProj),
-          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'What do I need?'), targets, need)),
+          h('div', { class: 'sbox' }, h('div', { class: 'l' }, 'What do I need?'), targets,
+            h('label', { class: 'mini', style: { margin: '8px 0 2px', whiteSpace: 'normal' } }, 'On',
+              h('select', { style: { maxWidth: '100%', minWidth: '0', flex: '1' }, 'aria-label': 'Which item to solve for', dataset: { fk: 'needItem' },
+                onchange: (e) => { modal.needItem = e.target.value || null; updateSummary(); } },
+              h('option', { value: '', selected: !needOpen.some((o) => o.item.id === modal.needItem) }, 'everything remaining (average)'),
+              needOpen.map((o) => h('option', { value: o.item.id, selected: o.item.id === modal.needItem }, `${o.cat.name} · ${o.item.name}`)))),
+            need)),
         h('div', { class: 'modebar' },
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Input mode' },
             [['me', 'My actual scores'], ['wi', 'What-if']].map(([m, l]) => h('button', { class: mode === m ? 'on' : '', 'aria-pressed': String(mode === m), onclick: () => store.setGradePref(cid, { mode: m }) }, l))),

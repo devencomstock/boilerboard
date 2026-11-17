@@ -44,18 +44,23 @@ export function createSidebar(wrap, store, { variant = 'page', onCollapse = null
     const prio = h('select', { class: 'field', 'aria-label': 'Priority', onchange: (e) => { draft.prio = Number(e.target.value); } },
       h('option', { value: '1' }, 'Low'), h('option', { value: '2', selected: true }, 'Medium'), h('option', { value: '3' }, 'High'));
     const due = h('input', { class: 'field', type: 'datetime-local', required: true, 'aria-label': 'Due date and time', onchange: (e) => { draft.due = e.target.value; } });
+    const submit = h('button', { class: 'btn gold', type: 'submit', style: { flex: '1', justifyContent: 'center' } }, 'Add task');
+    const kind = h('select', { class: 'field', style: { flex: '0 0 84px' }, 'aria-label': 'Task or exam', title: 'Exams show up in the countdown on your homepage',
+      onchange: (e) => { const ex = e.target.value === 'exam'; submit.textContent = ex ? 'Add exam' : 'Add task'; title.placeholder = ex ? 'e.g., Midterm 2' : 'e.g., Email advisor about spring schedule'; } },
+    h('option', { value: 'task', selected: true }, 'Task'), h('option', { value: 'exam' }, 'Exam'));
     const close = () => { addOpen = false; box.classList.remove('open'); };
     const form = h('form', { class: 'addform', onsubmit: async (e) => {
       e.preventDefault();
       const when = new Date(due.value).getTime();
       if (!title.value.trim() || !Number.isFinite(when)) return;
-      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value) });
-      title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; close();
-      toast(wrap, 'Task added');
+      const exam = kind.value === 'exam';
+      await store.addTask({ title: title.value, courseId: course.value, due: when, prio: Number(prio.value), exam });
+      title.value = ''; draft.title = ''; prio.value = '2'; draft.prio = 2; kind.value = 'task'; kind.dispatchEvent(new Event('change')); close();
+      toast(wrap, exam ? 'Exam added' : 'Task added');
     } },
-      title, h('div', { class: 'row' }, course, prio), due,
+      title, h('div', { class: 'row' }, course, prio), h('div', { class: 'row' }, kind, due),
       h('div', { class: 'row' },
-        h('button', { class: 'btn gold', type: 'submit', style: { flex: '1', justifyContent: 'center' } }, 'Add task'),
+        submit,
         h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancel')));
     const box = h('div', { class: 'addbox' },
       h('button', { class: 'addbtn', type: 'button', onclick: () => {

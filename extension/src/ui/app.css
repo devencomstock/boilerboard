@@ -96,6 +96,16 @@
 .section-title .hint { font-size: 12px; color: var(--dim); text-align: right; }
 .section-title .hint button { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
+.exams { display: flex; flex-wrap: wrap; gap: 10px; }
+.exam { display: flex; align-items: stretch; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 10px 10px 0; min-width: 190px; max-width: 280px; flex: 1 1 190px; overflow: hidden; }
+.exam .bar { width: 4px; border-radius: 0 4px 4px 0; flex: none; }
+.exam .info { min-width: 0; flex: 1; }
+.exam .cd { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.exam.soon .cd { color: var(--accent-hi); }
+.exam .t { font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exam .when { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+.exam .icon-btn { align-self: flex-start; opacity: 0; transition: opacity .15s; }
+.exam:hover .icon-btn, .exam .icon-btn:focus-visible { opacity: 1; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .bb .day { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 12px; text-align: left; transition: border-color .15s, background .15s, transform .15s var(--ease); min-height: 96px; display: flex; flex-direction: column; }
 .bb .day:hover { border-color: var(--border2); transform: translateY(-1px); }
