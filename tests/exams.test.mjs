@@ -60,6 +60,48 @@ test('schedule converter: courses, sections, wrapped rooms, cross-lists, page br
   assert.throws(() => parseSchedule('nothing here'));
 });
 
+const FINALS = `
+UniTime 4.9.46 (Purdue)                        SCHEDULE BY COURSE                                                             FINAL
+
+Mon 11/16, 2026                                                                          Fall 2026 (PWL)
+
+ZZZ  10100                                     300 Thu 12/17 10:30a - 12:30p  Hiler Thtr 329 177
+
+     20200 11111-001 TR        7:30a - 8:45a   112 Thu 12/17 01:00p - 03:00p  SMTH 108   205 115
+
+     29900 30360-005 T         10:30a - 11:20a 10/27 - 12/08 108              "INSTR_OFFC"
+
+(ZZZ Continued)
+
+     30500 55555-001 MWF 7:30a - 8:20a         56 Fri 12/18 07:00p - 09:00p  SYNC ONLINE
+`;
+
+test('final exam schedule: marked as finals, office-held finals skipped, merges with the evening one', async () => {
+  const { mergeSchedules } = await import('../scripts/build-exam-schedule.mjs');
+  const f = parseSchedule(FINALS);
+  assert.equal(f.kind, 'final'); assert.equal(parseSchedule(SAMPLE).kind, 'evening');
+  assert.deepEqual(f.exams.map((e) => [e.course, e.sections.map((x) => x[0]).join(','), e.start, e.rooms.join('|'), e.kind]), [
+    ['10100', '', '2026-12-17T10:30', 'Hiler Thtr', 'final'],
+    ['20200', '11111', '2026-12-17T13:00', 'SMTH 108', 'final'],
+    ['30500', '55555', '2026-12-18T19:00', 'SYNC ONLINE', 'final'],
+  ]);
+  const m = mergeSchedules([parseSchedule(SAMPLE), f]);
+  assert.equal(m.exams.length, 9); assert.deepEqual(m.kinds, ['evening', 'final']);
+  assert.throws(() => mergeSchedules([f, { ...f, term: '202720' }]));
+});
+
+test('model: finals are labeled "Final exam" and do not change evening exam numbering', () => {
+  const s = mergeSchedules0();
+  const now = at('2026-11-14T12:00');
+  const cache = { bs: { courses: [{ id: '1', code: 'wl.202710.ZZZ.10100.007', name: 'Fall 2026 ZZZ 10100-007 LEC', active: true }], sections: [], items: [] }, gs: {} };
+  const t = buildModel({ cache, user: defaultUser(), now, schedule: s }).tasks.filter((x) => x.type === 'exam').map((x) => x.title);
+  assert.deepEqual(t, ['Evening exam 2 of 2', 'Final exam']);
+});
+function mergeSchedules0() {
+  const ev = parseSchedule(SAMPLE); const fi = parseSchedule(FINALS);
+  return { term: ev.term, exams: [...ev.exams, ...fi.exams].map((e) => [e.subj, e.course, e.sections, e.start, e.end, e.rooms, e.kind]) };
+}
+
 test('course and section codes', () => {
   assert.deepEqual(parseSectionCode('wl.202710.ZZZ.20200.002.22222'), { term: '202710', subj: 'ZZZ', num: '20200', sec: '002', crn: '22222' });
   assert.equal(parseSectionCode('wl.202710.ZZZ.20200.002'), null);
@@ -118,7 +160,9 @@ test('model: schedule exams become tasks with rooms; my own room wins; duplicate
 test('bundled schedule is well-formed', () => {
   assert.match(EXAM_SCHEDULE.term, /^20\d\d[123]0$/);
   assert.ok(EXAM_SCHEDULE.exams.length > 100);
-  for (const [subj, course, secs, start, end, rooms] of EXAM_SCHEDULE.exams) {
+  assert.ok(EXAM_SCHEDULE.exams.some((e) => e[6] === 'final') && EXAM_SCHEDULE.exams.some((e) => e[6] === 'evening'));
+  for (const [subj, course, secs, start, end, rooms, kind] of EXAM_SCHEDULE.exams) {
+    assert.ok(kind === 'evening' || kind === 'final');
     assert.match(subj, /^[A-Z]{2,5}$/); assert.match(course, /^\d{5}[A-Z]*$/);
     assert.ok(secs.every(([crn, sec]) => /^\d{5}$/.test(crn) && /^\w+$/.test(sec)));
     assert.ok(Number.isFinite(new Date(start).getTime())); assert.match(end, /^\d\d:\d\d$/);

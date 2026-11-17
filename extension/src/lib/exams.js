@@ -24,7 +24,7 @@ export function parseCourseCode(code) {
  * courses:  [{ id, code, name }]              Brightspace course offerings
  * sections: [{ term, subj, num, sec, crn }]   the student's own sections (may be empty)
  * schedule: { term, exams: [[subj, course, [[crn, sec], …], start, end, rooms], …] }
- * → [{ courseId, start: ms, end: ms, rooms: [..] }] sorted by time, one per exam per course.
+ * → [{ courseId, start: ms, end: ms, rooms: [..], kind: 'evening' | 'final' }] sorted by time, one per exam per course.
  */
 export function scheduleExams(courses, sections, schedule) {
   if (!schedule?.exams?.length) return [];
@@ -37,7 +37,7 @@ export function scheduleExams(courses, sections, schedule) {
     const crns = new Set(own.map((s) => s.crn));
     // No section list for this course: trust the course code's section, unless the page is a merge of several.
     const fallbackSec = !own.length && !/\bmerged?\b/i.test(String(c.name || '')) ? cc.sec : null;
-    for (const [subj, num, secs, start, end, rooms] of schedule.exams) {
+    for (const [subj, num, secs, start, end, rooms, kind = 'evening'] of schedule.exams) {
       const sameCourse = subj === cc.subj && num === cc.num;
       let hit;
       if (!secs.length) hit = sameCourse;                                   // one exam for every section
@@ -49,7 +49,7 @@ export function scheduleExams(courses, sections, schedule) {
       const key = `${c.id}|${startMs}`;
       if (!Number.isFinite(startMs) || seen.has(key)) continue;
       seen.add(key);
-      out.push({ courseId: String(c.id), start: startMs, end: Number.isFinite(endMs) && endMs > startMs ? endMs : startMs, rooms: [...rooms] });
+      out.push({ courseId: String(c.id), start: startMs, end: Number.isFinite(endMs) && endMs > startMs ? endMs : startMs, rooms: [...rooms], kind: kind === 'final' ? 'final' : 'evening' });
     }
   }
   return out.sort((a, b) => a.start - b.start);

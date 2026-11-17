@@ -168,15 +168,17 @@ export function buildModel({ cache, user, now, schedule = EXAM_SCHEDULE }) {
     const found = scheduleExams((bs.courses || []).filter((c) => visible.has(String(c.id))), bs.sections || [], schedule);
     examInfo.found = found.length;
     const total = new Map(); const nth = new Map();
-    for (const x of found) total.set(x.courseId, (total.get(x.courseId) || 0) + 1);
+    // evening exams are numbered ("Evening exam 2 of 3"); finals are just "Final exam"
+    const evening = found.filter((x) => x.kind !== 'final');
+    for (const x of evening) total.set(x.courseId, (total.get(x.courseId) || 0) + 1);
     for (const x of found) {
-      const i = (nth.get(x.courseId) || 0) + 1; nth.set(x.courseId, i);
+      const i = x.kind === 'final' ? 0 : (nth.get(x.courseId) || 0) + 1; if (i) nth.set(x.courseId, i);
       if (x.start < now - 7 * DAY) continue; // long past
       const rooms = x.rooms.join(' / ');
       // the same exam already on Brightspace's calendar, or added by hand: keep that one, lend it the rooms
       const same = merged.find((t) => t.type === 'exam' && t.courseId === x.courseId && Math.abs(t.due - x.start) <= 3 * HOUR);
       if (same) { same.rooms = same.rooms || rooms; continue; }
-      merged.push({ id: `ex:${x.courseId}:${x.start}`, source: 'EX', type: 'exam', courseId: x.courseId, title: total.get(x.courseId) > 1 ? `Evening exam ${i} of ${total.get(x.courseId)}` : 'Evening exam', due: x.start, lateUntil: null, url: null, submitted: false, basePrio: 3, rooms });
+      merged.push({ id: `ex:${x.courseId}:${x.start}`, source: 'EX', type: 'exam', courseId: x.courseId, title: x.kind === 'final' ? 'Final exam' : total.get(x.courseId) > 1 ? `Evening exam ${i} of ${total.get(x.courseId)}` : 'Evening exam', due: x.start, lateUntil: null, url: null, submitted: false, basePrio: 3, rooms });
     }
   }
   const ov = user.tasks.ov || {};

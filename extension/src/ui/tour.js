@@ -26,7 +26,7 @@ export const STEPS = [
     text: ['One dot per course with something due that day. A dot fades once everything for that course is done.',
       'The bar shows how heavy the day is. Click a day to filter your task list; the arrows above show other weeks.'] },
   { title: 'Exam countdowns', at: ['home', '.exams'],
-    text: ['Evening exams from Purdue’s published schedule are added for you, matched to your sections, with their rooms.',
+    text: ['Evening exams and finals from Purdue’s published schedules are added for you, matched to your sections, with their rooms.',
       'Add any other exam with “+ add an exam date”. The pencil on an exam saves your room and seat.'] },
   { title: 'Course cards', at: ['home', '.courses .card'],
     text: ['Click a course name to open its regular Brightspace page.',

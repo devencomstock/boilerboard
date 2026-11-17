@@ -106,9 +106,9 @@ export function createHome(wrap, store) {
   /** Tooltip on the Exams heading: where automatic exams come from, and whether matching had what it needs. */
   function examStatus(info, demo) {
     if (!info || !info.on) return 'Automatic exams from Purdue’s exam schedule are off (Settings → Features).';
-    if (demo) return `Exams from Purdue’s ${info.label} evening exam schedule are not matched in demo mode.`;
+    if (demo) return `Exams from Purdue’s ${info.label} exam schedules are not matched in demo mode.`;
     const secs = info.synced ? `${info.sections} of your sections found` : 'your sections have not been read yet (press Refresh)';
-    return `Evening exams from Purdue’s ${info.label} schedule (as of ${info.asOf}): ${secs}, ${info.found} exam${info.found === 1 ? '' : 's'} matched.`;
+    return `Evening and final exams from Purdue’s ${info.label} schedules (as of ${info.asOf}): ${secs}, ${info.found} exam${info.found === 1 ? '' : 's'} matched.`;
   }
   /** New exam (task = null), or location + seat for an existing one. */
   function openExamForm(anchor, task = null) {

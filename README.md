@@ -47,7 +47,7 @@ still show after it has been fixed.
 | Getting-started tour | Homepage, first visit | Walks through every feature, pointing at each control. Skip at any step; replay from the navbar gear (**Tour**) or Settings → Features. |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
 | Week strip | Homepage | One dot per course with something due that day (faded once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
-| Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Evening exams from Purdue's published schedule and exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |
+| Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Evening and final exams from Purdue's published schedules and exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |
 | Course cards | Homepage | Click the course name to open its regular Brightspace page. Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
 | Task sidebar | Every Brightspace page | Streak, stats, weekly rings, task list with filters, hide-completed and add-a-task. Collapse with the arrow or **Ctrl+B** (**⌘B** on Mac); remembered. The shortcut does nothing while you are typing, so it still means bold in Brightspace's editors. It is not injected while you are taking a quiz. |
@@ -74,9 +74,9 @@ A few rules worth knowing:
   students list their own quiz attempts), so a quiz is auto-checked once it has a
   non-zero grade. Discussions are not auto-detected; check those off yourself.
 
-## Evening exams from Purdue's schedule
+## Evening and final exams from Purdue's schedules
 
-BoilerBoard ships with Purdue's published evening exam schedule for one semester
+BoilerBoard ships with Purdue's published evening exam and final exam schedules for one semester
 ([extension/src/lib/exam-schedule-data.js](extension/src/lib/exam-schedule-data.js)) and adds
 your exams by itself: date, time and the rooms listed for that exam. No database and no
 download; the file is part of the extension.
@@ -90,18 +90,23 @@ download; the file is part of the extension.
   is not duplicated.
 - Hover the **Exams** heading on the homepage to see which schedule is bundled, how many of
   your sections were read and how many exams matched.
-- **Final exams are not in this schedule** (it is the evening/midterm schedule), and
-  dates can change after the file was made. Settings → Features shows which semester and
+- Evening exams are numbered ("Evening exam 2 of 3"); finals are labeled "Final exam".
+  A final held in the instructor's office has no date or room in the schedule, so it is
+  left out. Dates can change after the files were made. Settings → Features shows which semester and
   date the bundled schedule is from, and has a switch to turn it off.
 
-**Each semester:** download the new "evening exam schedule" PDF, then
+**Each semester:** download both new PDFs (evening and final exam schedules), then
 
 ```bash
-pdftotext -layout current_evening_exam_schedule_PWL.pdf exams.txt
+pdftotext -layout current_evening_exam_schedule_PWL.pdf evening.txt
 ```
 
 ```bash
-node scripts/build-exam-schedule.mjs exams.txt
+pdftotext -layout current_final_exam_schedule_PWL.pdf finals.txt
+```
+
+```bash
+node scripts/build-exam-schedule.mjs evening.txt finals.txt
 ```
 
 and release a new version. The PDF itself is not kept in the repo.
