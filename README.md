@@ -41,7 +41,7 @@ reload any open Brightspace tabs.
 | --- | --- | --- |
 | Replaced homepage | `purdue.brightspace.com/d2l/home` | Only the main homepage. Course homepages stay native. The switch in the navbar flips between BoilerBoard and the original page and is remembered. If BoilerBoard ever fails to load, the original page comes back by itself. |
 | Week strip | Homepage | One dot per course with something due that day (faded once it is all done), and a bar for that day's workload. Click a day to filter the task list; click again to clear. The arrows next to the title show next week, the week after, or earlier weeks. |
-| Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |
+| Exam countdowns | Homepage | "in 4 days" for every upcoming exam. Evening exams from Purdue's published schedule and exams on Brightspace's calendar appear by themselves; add the rest with **+ add an exam date** (or "Add a task" → Exam in the sidebar). Each exam can carry a location (building + room) and a seat; the pencil on an exam adds or changes them later, and they go into the .ics export. |
 | Course cards | Homepage | Click the course name to open its regular Brightspace page. Next up, due this week, Grades button, quick links. Pencil = rename / recolor / quick links / pin / hide. Drag the handle to reorder. No grades on cards. |
 | Announcements | Homepage | Newest first across courses, sanitized preview, NEW badge until you open it. |
 | Task sidebar | Every Brightspace page | Streak, stats, weekly rings, task list with filters, hide-completed and add-a-task. Collapse with the arrow (remembered). It is not injected while you are taking a quiz. |
@@ -67,6 +67,36 @@ A few rules worth knowing:
 - **Quiz completion** is detected from the quiz's grade item (Brightspace does not let
   students list their own quiz attempts), so a quiz is auto-checked once it has a
   non-zero grade. Discussions are not auto-detected; check those off yourself.
+
+## Evening exams from Purdue's schedule
+
+BoilerBoard ships with Purdue's published evening exam schedule for one semester
+([extension/src/lib/exam-schedule-data.js](extension/src/lib/exam-schedule-data.js)) and adds
+your exams by itself: date, time and the rooms listed for that exam. No database and no
+download; the file is part of the extension.
+
+- **Matching** uses the registration number (CRN) of the sections Brightspace says you are
+  in, so it is exact even when a course page merges several sections. Courses with one exam
+  time for everyone match by course number.
+- **Rooms:** large courses list several rooms; all of them are shown until you type the
+  one you were assigned (pencil on the exam). Add your seat there too.
+- An exam already on Brightspace's calendar, or one you added by hand at the same time,
+  is not duplicated.
+- **Final exams are not in this schedule** (it is the evening/midterm schedule), and
+  dates can change after the file was made. Settings → Features shows which semester and
+  date the bundled schedule is from, and has a switch to turn it off.
+
+**Each semester:** download the new "evening exam schedule" PDF, then
+
+```bash
+pdftotext -layout current_evening_exam_schedule_PWL.pdf exams.txt
+```
+
+```bash
+node scripts/build-exam-schedule.mjs exams.txt
+```
+
+and release a new version. The PDF itself is not kept in the repo.
 
 ## Matching Gradescope courses
 

@@ -5,6 +5,7 @@ import { AuthError, HttpError, soft } from './http.js';
 import { parseDate, DAY, HOUR } from '../lib/time.js';
 import { trustedUrl } from '../lib/sanitize.js';
 import { suggestHidden } from '../lib/model.js';
+import { parseSectionCode } from '../lib/exams.js';
 
 const GRADE_STRUCTURE_TTL = 2 * HOUR;   // categories/weights rarely change
 const MAX_SUBMISSION_CHECKS = 12;       // per course, per sync
@@ -223,6 +224,8 @@ export async function syncBrightspace({ client, now = Date.now(), prev = null, h
   return {
     user: { firstName: String(who.FirstName || '').slice(0, 40) }, // only the first name is kept, for the greeting
     versions: { lp, le }, courses, items, announcements, grades,
+    // my own sections with their registration numbers, used to match the exam schedule exactly
+    sections: [...new Map(enrollments.map((e) => parseSectionCode(e.OrgUnit?.Code)).filter(Boolean).map((s) => [s.crn, s])).values()],
     // id of the organization org unit: its homepage (/d2l/home/{orgId}) is the one BoilerBoard replaces
     orgId: String(enrollments.find((e) => e.OrgUnit?.Type?.Id === 1)?.OrgUnit?.Id || '') || null,
     // Every "landing" homepage BoilerBoard replaces: the organization (e.g. /d2l/home/6606) and the

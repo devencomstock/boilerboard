@@ -7,7 +7,7 @@
 import { DAY, HOUR, MIN, DOW, MON, startOfDay, addDays, sameDay, weekStart, weekEnd, fmtTime } from './time.js';
 
 export const BUCKETS = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later'];
-export const SOURCE_NAME = { BS: 'BRIGHTSPACE', GS: 'GRADESCOPE', M: 'MANUAL' };
+export const SOURCE_NAME = { BS: 'BRIGHTSPACE', GS: 'GRADESCOPE', M: 'MANUAL', EX: 'EXAM SCHEDULE' };
 export const TYPE_NAME = { assignment: 'Assignment', quiz: 'Quiz', exam: 'Exam', discussion: 'Discussion', event: 'Event', manual: 'Task' };
 // Exams and calendar events cannot be "submitted": once their time passes they are simply over.
 export const NON_SUBMITTABLE = new Set(['exam', 'event']);

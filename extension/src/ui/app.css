@@ -239,6 +239,7 @@
 .tag { font-size: 9.5px; font-weight: 700; letter-spacing: .05em; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border2); color: var(--muted); }
 .tag.gs { color: var(--gs); border-color: rgba(127, 209, 194, .35); }
 .tag.bs { color: var(--bs); border-color: rgba(240, 179, 90, .35); }
+.tag.ex { color: var(--accent); border-color: rgba(var(--accent-rgb), .35); }
 .tag.m { color: var(--man); border-color: rgba(185, 166, 245, .35); }
 .auto { font-size: 10.5px; color: var(--ok); display: inline-flex; align-items: center; gap: 3px; }
 .task .right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }

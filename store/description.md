@@ -21,6 +21,8 @@ for an account, or pop anything up.
 
 WHAT YOU GET
 
+• Your evening exams added automatically from Purdue's published schedule, matched to
+  your sections, with rooms; add your seat when you get it
 • A new homepage: this week (or any other week) at a glance, exam countdowns, your
   courses, and the latest announcements
 • A task sidebar on every Brightspace page, and in Chrome's side panel on any other site

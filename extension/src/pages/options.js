@@ -5,6 +5,7 @@ import { h, clear, fill, icon, toast, download } from '../ui/dom.js';
 import { THEMES, applyTheme } from '../ui/themes.js';
 import { exportAll, importAll, deleteAll, syncWarning, local, CACHE_KEYS, isExtension } from '../lib/storage.js';
 import { ago } from '../lib/time.js';
+import { EXAM_SCHEDULE } from '../lib/exam-schedule-data.js';
 import { send } from '../lib/messages.js';
 
 const DISCLAIMER = 'BoilerBoard is an independent student project, not affiliated with or endorsed by Purdue University, D2L/Brightspace, or Gradescope/Turnitin. Grade calculations are estimates; your official grade is whatever your instructor and Brightspace record.';
@@ -74,6 +75,7 @@ function render() {
     card('Features', null,
       row('BoilerBoard homepage', 'Replace the main Brightspace homepage. Course homepages always stay as they are.', sw(!s.original, () => store.setSetting({ original: !s.original }), 'BoilerBoard homepage')),
       row('Keep Brightspace session alive', 'While a Brightspace tab is open, prevent the idle logout (at most one request every 10 minutes). Never touches Purdue login or MFA.', sw(s.keepAlive, () => store.setSetting({ keepAlive: !s.keepAlive }), 'Keep session alive')),
+      row('Purdue evening exam schedule', `Add your evening exams automatically (date, time and rooms) by matching your sections against Purdue’s published schedule for ${EXAM_SCHEDULE.label} (as of ${EXAM_SCHEDULE.asOf}). Dates can change: check with your instructor.`, sw(s.examSchedule !== false, () => store.setSetting({ examSchedule: s.examSchedule === false }), 'Exam schedule')),
       row('Sidebar starts collapsed', null, sw(s.sidebarCollapsed, () => store.setSetting({ sidebarCollapsed: !s.sidebarCollapsed }), 'Sidebar collapsed')),
       row('Demo mode', 'Show realistic fake data so every feature works without logging in. Your real data is untouched.', sw(s.demo, () => store.setSetting({ demo: !s.demo }), 'Demo mode'))),
 
