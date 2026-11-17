@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoilerBoard · dev preview (demo data)</title>
+<link rel="stylesheet" href="../extension/fonts/fonts-page.css">
+<style>
+  html, body { margin: 0; background: #0B0B0C; }
+  body { margin-right: 380px; transition: margin-right .25s; }
+  body.rail { margin-right: 48px; }
+  body.shot { margin-right: 380px; }
+  #nav { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #000; border-bottom: 1px solid #2A2A2F; color: #A19D94; font: 500 14px "BB Inter", system-ui, sans-serif; }
+  #nav b { color: #F3F1EB; } #nav .sp { margin-left: auto; }
+  #side { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; transition: width .25s; }
+  body.rail #side { width: 48px; }
+</style>
+</head>
+<body>
+<div id="nav"><b>Your school LMS</b><span>navbar stand-in</span><span class="sp"></span><span id="tools"></span></div>
+<div id="home"></div>
+<div id="side"></div>
+<script type="module">
+  // Runs the real UI modules outside Chrome's extension APIs, on in-memory storage, in demo mode.
+  import { saveSection, defaultUser } from '../extension/src/lib/storage.js';
+  import { createStore } from '../extension/src/ui/store.js';
+  import { mountShadow } from '../extension/src/ui/dom.js';
+  import { createHome } from '../extension/src/ui/home.js';
+  import { createSidebar } from '../extension/src/ui/sidebar.js';
+  import { createNavTools } from '../extension/src/ui/navtools.js';
+  import { applyTheme } from '../extension/src/ui/themes.js';
+
+  const q = new URLSearchParams(location.search);
+  await saveSection('settings', { ...defaultUser().settings, demo: true, theme: q.get('theme') || 'gold' });
+  const store = await createStore();
+  const hosts = ['home', 'side', 'tools'].map((id) => document.getElementById(id));
+  const theme = () => hosts.forEach((el) => applyTheme(el, store.state.user.settings.theme));
+  theme(); store.subscribe(theme);
+
+  const home = mountShadow(hosts[0]);
+  const api = createHome(home.wrap, store);
+  const side = mountShadow(hosts[1]);
+  createSidebar(side.wrap, store, { onCollapse: () => store.setSetting({ sidebarCollapsed: !store.state.user.settings.sidebarCollapsed }) });
+  store.subscribe(() => document.body.classList.toggle('rail', !!store.state.user.settings.sidebarCollapsed));
+  const tools = mountShadow(hosts[2]);
+  createNavTools(tools.wrap, store, { onGrades: () => api.openGrades(), onToggleOriginal: () => store.setSetting({ original: !store.state.user.settings.original }) });
+  if (q.get('view') === 'grades') api.openGrades();
+  if (q.get('course')) api.openCourseGrades(q.get('course'));
+  window.bb = { store, api };
+</script>
+</body>
+</html>
