@@ -41,7 +41,7 @@ third party, is never used for advertising, and is never read by a human.
 ## Privacy policy URL
 
 Host `PRIVACY.md` somewhere public (for example a public gist, or GitHub Pages) and
-paste that URL. Fill in the `<YOUR_EMAIL>` placeholder first.
+paste that URL. (Its contact line points to GitHub Issues.)
 
 ## Screenshot
 

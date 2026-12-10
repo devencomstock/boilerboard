@@ -95,7 +95,7 @@ If this policy changes, the updated version will be published in this file with 
 
 ## Contact
 
-Questions or requests: `<YOUR_EMAIL>`
+Questions or requests: open an issue at <https://github.com/devencomstock/boilerboard/issues> (please never include grades or personal details).
 
 ## Disclaimer
 
