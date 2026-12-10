@@ -1,10 +1,52 @@
 # BoilerBoard
 
 A free Chrome extension (Manifest V3) that turns Purdue Brightspace into a personal
-dashboard with a task sidebar, and pulls in your Gradescope deadlines. Built only for
-Brightspace. No accounts, no upsells, no popups, ever.
+dashboard with a task sidebar, pulls in your Gradescope deadlines and your evening and
+final exams, and gives you a grade predictor that tells you what your grade really is
+and what you need to get the grade you want. Built only for Brightspace. No accounts,
+no upsells, no popups, ever.
 
-![BoilerBoard in demo mode](store/screenshot-1280x800.png)
+![BoilerBoard homepage in demo mode](store/screenshot-1280x800.png)
+
+## Know your real grade, and what you need on the final
+
+Brightspace's gradebook only adds up what the professor has posted. Halfway through a
+semester (and especially during finals week) that number is often far from where you
+actually stand: grades come back on paper or on Gradescope long before they reach
+Brightspace, some show up as a 0 until they are entered, and the gradebook may not even
+match the syllabus. BoilerBoard's predictor fixes that.
+
+![Grade predictor in demo mode](docs/screenshot-predictor.png)
+
+- **Your real grade, not just what is posted.** Type the score you actually got on
+  anything the professor has not posted yet, or posted as 0. "Your real grade" uses it
+  right away; when the official grade appears in Brightspace, it replaces yours
+  automatically and you get a notice.
+- **What do I need?** Pick a target letter and see the average you need on everything
+  that is left, or ask about one item: "You need 78 / 100 on the Final for an A-." The
+  target letters come from the course's own letter scale, so if your professor lowers
+  the cutoffs, the answer changes with them.
+- **What-ifs.** Try hypothetical scores without touching your real grade; "Projected"
+  shows where they would land you.
+- **Curves.** Enter an announced curve (points added to the final percentage) and every
+  number includes it, except what Brightspace shows. Changed letter cutoffs go in the
+  letter scale.
+- **Make the gradebook match the syllabus.** "Edit scheme" lets you fix what the
+  professor's gradebook gets wrong without ever changing Brightspace: category weights
+  or total points, drop the lowest N, points vs. every item counting equally, extra
+  credit (a single item, or a whole category worth a few bonus percent), move items
+  between categories, add missing items or a whole Final category, insert and reorder
+  rows, rename anything, and set the letter scale. Changes save as you make them, and
+  new grade items from Brightspace still show up without undoing your edits.
+- **Checked math.** Weighted averages, drops, points vs. percent, extra credit, total
+  points courses, entered scores and the target solvers are covered by tests with
+  hand-worked answers ([tests/grades-audit.test.mjs](tests/grades-audit.test.mjs)).
+- **Private.** Grades appear only on the Grades page: never on the homepage, the
+  sidebar or in notifications, and they never leave your computer.
+
+A built-in walkthrough opens the first time you visit Grades and shows every part of it.
+
+![Grades overview in the Light style](docs/screenshot-grades-light.png)
 
 ## Disclaimer
 
@@ -170,10 +212,17 @@ Those raw captures are view-only: they are never exported and never leave your d
 
 ## Share with a friend
 
-1. On GitHub: **Code → Download ZIP** (they need access to this private repo), or send
-   them `dist/boilerboard-<version>.zip` made by `npm run package`.
-2. They unzip it, open `chrome://extensions`, turn on Developer mode, click
-   **Load unpacked**, and choose the `extension` folder (or the unzipped package folder).
+Send them the link to this repository. They:
+
+1. Click **Code → Download ZIP** on GitHub (no GitHub account needed) and unzip it into a
+   folder they will keep. (Or send them `dist/boilerboard-<version>.zip` from
+   `npm run package`.)
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and
+   choose the **`extension`** folder inside it (or the unzipped package folder).
+3. Open Brightspace while logged in. The getting-started tour shows them around.
+
+Anyone can download and read the code; only the owner can change it. `main` is protected
+(no deletion or force-push, and outside changes must come through a reviewed pull request).
 
 Their data stays on their own computer; nothing is shared between you.
 
@@ -246,6 +295,7 @@ extension/                 the unpacked extension (load this folder)
     pages/                 side panel and settings pages
 docs/mockup.html           approved design reference
 docs/theme-mockups.html    design mockups for the Light and Minimal styles (static, not shipped)
+docs/screenshot-*.png      README screenshots (demo mode, fake data)
 dev/preview.html           development preview (not shipped)
 scripts/                   check-secrets, vendor, make-icons, package, dev-server
 store/                     Chrome Web Store listing material

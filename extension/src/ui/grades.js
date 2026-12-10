@@ -98,17 +98,18 @@ export function createGrades({ view, layer, wrap, store, back }) {
       const s = G.summary(work, scores);
       pctWith(vBs, s.bs); pctWith(vReal, G.curved(s.real, curve)); pctWith(vProj, G.curved(s.projected, curve));
       for (const [catId, el] of avgEls) { const cat = work.categories.find((c) => c.id === catId); el.textContent = G.fmtPct(cat ? G.categoryAverage(cat, scores, 'proj') : null); }
-      const isPreset = G.TARGETS.some(([, v]) => v === target);
-      fill(targets, 
-        G.TARGETS.map(([l, v]) => h('button', { class: `tgt ${target === v ? 'on' : ''}`, onclick: () => { target = v; store.setGradePref(cid, { target: v }); } }, `${l} (${v}%)`)),
-        h('input', { class: `field tgt-custom`, type: 'number', min: '0', max: '120', step: '0.5', placeholder: 'Custom', title: 'Custom target percent', 'aria-label': 'Custom target percent', dataset: { fk: 'target' }, value: isPreset ? '' : show(target),
+      // target letters come from this course's letter scale, so moved cutoffs move the targets too
+      const tg = G.resolveTarget(target, work.scale); const tPct = tg.pct;
+      fill(targets,
+        G.targetChoices(work.scale).map(([l, v]) => h('button', { class: `tgt ${tg.letter === l ? 'on' : ''}`, onclick: () => { target = l; store.setGradePref(cid, { target: l }); } }, `${l} (${show(v)}%)`)),
+        h('input', { class: `field tgt-custom`, type: 'number', min: '0', max: '120', step: '0.5', placeholder: 'Other', title: 'Any other target percent', 'aria-label': 'Custom target percent', dataset: { fk: 'target' }, value: tg.letter ? '' : show(tPct),
           onchange: (e) => { const v = num(e.target.value); if (v !== null) store.setGradePref(cid, { target: Math.max(0, Math.min(150, v)) }); } }));
-      const L = G.TARGETS.find(([, v]) => v === target)?.[0] || `${show(target)}%`;
+      const L = tg.letter || `${show(tPct)}%`;
       const art = /^(A|8|11|18)/.test(L) ? 'an' : 'a';
       clear(need);
       const one = modal.needItem ? G.openItems(work, scores).find((o) => o.item.id === modal.needItem) : null;
       if (one) { // "what do I need on this one exam?"
-        const q = G.solveItemNeeded(work, scores, one.item.id, target - curve); // the curve covers part of the gap
+        const q = G.solveItemNeeded(work, scores, one.item.id, tPct - curve); // the curve covers part of the gap
         if (q.best != null) q.best += curve;
         const nm = h('b', null, one.item.name);
         const pts = (p) => h('b', { class: 'num' }, `${show(p)} / ${show(q.max)}`);
@@ -120,7 +121,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
         need.append(h('div', { style: { fontSize: '11.5px', color: 'var(--dim)', marginTop: '4px' } }, 'Counts your graded work and what-ifs. Other items without a score are left out until you give them a what-if.'));
         return;
       }
-      const r = G.solveNeeded(work, scores, target - curve);
+      const r = G.solveNeeded(work, scores, tPct - curve);
       if (r.state === 'need') need.append('You need an average of ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '.');
       else if (r.state === 'extra') need.append('You would need ', h('b', { class: 'num' }, `${r.x.toFixed(1)}%`), ` on everything remaining for ${art} `, h('b', null, L), '. ', h('span', { class: 'bad' }, 'Needs extra credit.'));
       else if (r.state === 'locked') need.append(h('span', { class: 'good' }, `${L} locked in`), ", even with zeros on what's left.");
@@ -148,22 +149,26 @@ export function createGrades({ view, layer, wrap, store, back }) {
         const s = scores[item.id] || { bs: null, me: null, wi: null };
         const eff = G.effective(s); const self = G.usesMine(s); const zero = G.isPostedZero(s);
         const editable = mode === 'me' ? (s.bs === null || s.bs === 0) : eff === null;
-        const cls = [self ? 'self' : zero ? 'zero' : eff === null ? 'wi' : '', dropped.has(item.id) ? 'dropped' : '', editable ? 'edit' : ''].join(' ').trim();
+        // a score above the item's max on a normal item is almost always a typo (or the wrong max)
+        const over = eff !== null && eff > item.max && !item.ec && !cat.ec;
+        const cls = [self ? 'self' : zero ? 'zero' : eff === null ? 'wi' : '', dropped.has(item.id) ? 'dropped' : '', editable ? 'edit' : '', over ? 'over' : ''].join(' ').trim();
         const tip = self ? `You entered ${show(s.me)}. Brightspace shows ${s.bs === null ? 'nothing' : '0'}. Replaced automatically when the professor posts.`
           : zero ? 'Posted as 0 in Brightspace. Switch to “My actual scores” to enter what you really got.'
             : s.bs !== null ? 'Posted by your professor' : eff === null && s.wi !== null ? 'What-if score' : 'Not graded yet';
+        const tipAll = over ? `${tip} This is more than the item's max of ${show(item.max)}: check the score, or fix the max in Edit scheme (or mark the item EC if it really is extra credit).` : tip;
         const kind = mode === 'me' ? 'me' : 'wi';
-        return h('div', { class: `item ${item.ec ? 'ec' : ''}` },
-          h('label', { class: 'view-only', title: item.name }, item.name || `#${idx + 1}`),
+        const bonus = !!item.ec && !cat.ec;
+        return h('div', { class: `item ${bonus ? 'ec' : ''}` },
+          h('label', { class: 'view-only', title: bonus ? `${item.name} (extra credit: adds points without counting against you)` : item.name }, item.name || `#${idx + 1}`),
           h('input', { class: 'edit-only', style: { width: '74px', fontSize: '11px', padding: '3px 4px', fontFamily: 'var(--font)' }, value: item.name, maxlength: 60, 'aria-label': 'Item name', dataset: { fk: `${item.id}:name` },
             onchange: (e) => { item.name = e.target.value.trim().slice(0, 60) || item.name; saveScheme(); } }),
-          h('input', { class: cls, value: show(eff ?? s.wi), placeholder: '—', title: `${item.name}: ${tip}`, readOnly: !editable, inputmode: 'decimal', 'aria-label': `${item.name} score out of ${show(item.max)}`, dataset: { fk: `${item.id}:score` },
+          h('input', { class: cls, value: show(eff ?? s.wi), placeholder: '—', title: `${item.name}: ${tipAll}`, readOnly: !editable, inputmode: 'decimal', 'aria-label': `${item.name} score out of ${show(item.max)}`, dataset: { fk: `${item.id}:score` },
             oninput: (e) => { if (!editable) return; scores[item.id] = { ...s, ...scores[item.id], [kind]: num(e.target.value) }; updateSummary(); },
             onchange: (e) => { if (!editable) return; store.setEntry(cid, item.id, kind, num(e.target.value), s.bs); } }),
           h('span', { class: 'max view-only' }, `/ ${show(item.max)}`),
           h('span', { class: 'mini edit-only', style: { gap: '3px' } }, '/', h('input', { style: { width: '44px', padding: '2px 4px' }, value: show(item.max), inputmode: 'decimal', 'aria-label': `${item.name} max points`, dataset: { fk: `${item.id}:max` },
             onchange: (e) => { const v = num(e.target.value); if (v && v > 0) { item.max = v; saveScheme(); } } })),
-          h('label', { class: 'mini edit-only', style: { gap: '3px', fontSize: '10px', maxWidth: 'none' }, title: 'Extra credit: adds points without counting against you' },
+          cat.ec ? null : h('label', { class: 'mini edit-only ec-tick', style: { gap: '3px', fontSize: '10px', maxWidth: 'none' }, title: 'Extra credit: adds points without counting against you' },
             h('input', { type: 'checkbox', checked: !!item.ec, onchange: (e) => { if (e.target.checked) item.ec = true; else delete item.ec; saveScheme(); } }), 'EC'),
           work.categories.length > 1 ? h('span', { class: 'mini edit-only' },
             h('select', { style: { width: '62px' }, title: 'Move this item to another category', 'aria-label': `Move ${item.name} to another category`,
@@ -177,9 +182,9 @@ export function createGrades({ view, layer, wrap, store, back }) {
           } }, icon('x', 10)));
       }),
       h('button', { class: 'add-item', title: 'Add an item that is not in Brightspace', onclick: () => { cat.items.push({ id: G.newId(), bs: null, name: `Item ${cat.items.length + 1}`, max: 100 }); saveScheme(); } }, icon('plus', 12), 'Item'));
-      cats.appendChild(h('div', { class: 'cat' },
+      cats.appendChild(h('div', { class: `cat ${cat.ec ? 'ec' : ''}` },
         h('div', { class: 'cat-top' },
-          h('span', { class: 'name view-only' }, cat.name, cat.ec ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'extra credit') : null),
+          h('span', { class: 'name view-only', title: cat.ec ? 'Extra credit: this whole category adds to your grade without counting against you' : null }, cat.name),
           h('input', { class: 'name edit-only', value: cat.name, maxlength: 40, 'aria-label': 'Category name', dataset: { fk: `${cat.id}:name` }, onchange: (e) => { cat.name = e.target.value.trim().slice(0, 40) || cat.name; saveScheme(); } }),
           // total points: no weights to set; show how much of the grade each category is anyway
           pooled ? h('span', { class: 'mini share', title: 'This course is graded by total points, so this category counts for its share of all the points. Switch to “Category weights” in Edit scheme to set percentages instead.' },
@@ -188,7 +193,7 @@ export function createGrades({ view, layer, wrap, store, back }) {
           pooled ? null : h('span', { class: 'mini edit-only' }, 'Scores as',
             h('select', { 'aria-label': 'How scores combine', title: 'Points: total earned ÷ total possible. Percent: every item counts equally.', onchange: (e) => { cat.mode = e.target.value; saveScheme(); } },
               h('option', { value: 'points', selected: cat.mode !== 'percent' }, 'points'), h('option', { value: 'percent', selected: cat.mode === 'percent' }, 'percent'))),
-          h('label', { class: 'mini edit-only', title: 'Whole category is extra credit: adds to your grade without adding weight' },
+          h('label', { class: 'mini edit-only ec-tick', title: 'Whole category is extra credit: adds to your grade without adding weight. Its items count as extra credit already, so they have no EC box of their own.' },
             h('input', { type: 'checkbox', checked: !!cat.ec, onchange: (e) => { if (e.target.checked) cat.ec = true; else delete cat.ec; saveScheme(); } }), 'Extra credit'),
           h('button', { class: 'icon-btn sm edit-only', title: 'Move category up', 'aria-label': `Move ${cat.name} up`, disabled: work.categories[0] === cat, onclick: () => { if (G.shiftCategory(work, cat.id, -1)) saveScheme(); } }, icon('arrow-up', 14)),
           h('button', { class: 'icon-btn sm edit-only', title: 'Move category down', 'aria-label': `Move ${cat.name} down`, disabled: work.categories[work.categories.length - 1] === cat, onclick: () => { if (G.shiftCategory(work, cat.id, 1)) saveScheme(); } }, icon('arrow-down', 14)),

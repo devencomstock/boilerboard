@@ -14,6 +14,24 @@
 export const DEFAULT_SCALE = [['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['B-', 80], ['C+', 77], ['C', 73], ['C-', 70], ['D', 60], ['F', 0]];
 export const TARGETS = [['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['C', 73]];
 
+/** Target buttons for a course: every letter on its scale except D and F, highest first. */
+export function targetChoices(scale = DEFAULT_SCALE) {
+  return [...scale].filter(([l, min]) => isNum(min) && min > 0 && !/^[DF]/.test(l)).sort((a, b) => b[1] - a[1]);
+}
+// Before targets followed the scale they were stored as these fixed percents.
+const LEGACY_TARGETS = { 93: 'A', 90: 'A-', 87: 'B+', 83: 'B', 73: 'C' };
+/**
+ * A stored target is a letter ("A-", follows the course's letter scale) or a custom percent.
+ * → { pct, letter } where letter is null for a custom percent.
+ */
+export function resolveTarget(t, scale = DEFAULT_SCALE) {
+  const byLetter = (l) => { const row = scale.find(([x]) => x === l); return row && isNum(row[1]) ? { pct: row[1], letter: l } : null; };
+  if (typeof t === 'number' && LEGACY_TARGETS[t]) t = LEGACY_TARGETS[t];
+  if (typeof t === 'string') return byLetter(t) || byLetter('A') || { pct: 93, letter: null };
+  if (isNum(t)) return { pct: t, letter: null };
+  return byLetter('A') || { pct: 93, letter: null };
+}
+
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 export function letter(pct, scale = DEFAULT_SCALE) {
@@ -40,12 +58,21 @@ function valueFor(item, s, mode, fill) {
   return null;
 }
 
+/**
+ * An item is "bonus" (adds to the numerator only) when it is marked EC inside a normal
+ * category. Inside an extra-credit category every item is already extra, so an EC tick there
+ * changes nothing: the item counts like any other item of that category.
+ */
+const isBonus = (cat, item) => !!item.ec && !cat.ec;
+
 /** Items of a category that currently count, after dropping the lowest N. Returns { used, dropped:Set<id> }. */
 function selectItems(cat, scores, mode, fill) {
   const graded = [];
+  // Extra credit is never assumed when solving for a target: an empty extra-credit item stays empty.
+  const m = cat.ec && mode === 'solve' ? 'proj' : mode;
   for (const item of cat.items) {
-    if (item.ec || !(item.max > 0)) continue;
-    const v = valueFor(item, scores[item.id], mode, fill);
+    if (isBonus(cat, item) || !(item.max > 0)) continue;
+    const v = valueFor(item, scores[item.id], m, fill);
     if (v !== null) graded.push({ item, v, pct: (v / item.max) * 100 });
   }
   const dropped = new Set();
@@ -60,7 +87,7 @@ function selectItems(cat, scores, mode, fill) {
 export function categoryAverage(cat, scores, mode = 'cur', fill = 0) {
   const { used } = selectItems(cat, scores, mode, fill);
   // Extra-credit items add to the numerator only.
-  const bonus = cat.items.filter((i) => i.ec).map((item) => ({ item, v: valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill) }))
+  const bonus = cat.items.filter((i) => isBonus(cat, i)).map((item) => ({ item, v: valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill) }))
     .filter((b) => b.v !== null);
   if (!used.length) return null;
   if (cat.mode === 'points') {
@@ -100,7 +127,7 @@ function pooledGrade(scheme, scores, mode, fill) {
   let num = 0; let den = 0; let any = false;
   for (const cat of scheme.categories) {
     const { used } = selectItems(cat, scores, mode, fill);
-    const bonus = cat.items.filter((i) => i.ec).map((item) => valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill)).filter((v) => v !== null);
+    const bonus = cat.items.filter((i) => isBonus(cat, i)).map((item) => valueFor(item, scores[item.id], mode === 'solve' ? 'proj' : mode, fill)).filter((v) => v !== null);
     num += used.reduce((a, g) => a + g.v, 0) + bonus.reduce((a, v) => a + v, 0);
     if (!cat.ec) { den += used.reduce((a, g) => a + g.item.max, 0); if (used.length) any = true; }
   }
@@ -113,7 +140,7 @@ export function totalWeight(scheme) {
 
 /** True if any non-extra-credit item still has no actual or what-if score. */
 export function hasOpenItems(scheme, scores) {
-  return scheme.categories.some((c) => c.items.some((i) => !i.ec && i.max > 0 && effective(scores[i.id]) === null && !isNum(scores[i.id]?.wi)));
+  return scheme.categories.some((c) => !c.ec && c.items.some((i) => !i.ec && i.max > 0 && effective(scores[i.id]) === null && !isNum(scores[i.id]?.wi)));
 }
 
 /**
@@ -150,7 +177,7 @@ export function solveItemNeeded(scheme, scores, itemId, target) {
   if (!hit) return { state: 'none' };
   const { item } = hit;
   const g = (pts) => courseGrade(scheme, { ...scores, [itemId]: { ...(scores[itemId] || {}), wi: pts } }, 'proj') ?? 0;
-  const top = item.ec ? item.max : item.max * 1.2;
+  const top = item.ec || hit.cat.ec ? item.max : item.max * 1.2;
   if (g(0) >= target) return { state: 'locked', max: item.max };
   // best: the grade with a perfect score here; null when nothing that carries weight is graded
   if (g(top) < target) return { state: 'impossible', max: item.max, best: courseGrade(scheme, { ...scores, [itemId]: { ...(scores[itemId] || {}), wi: item.max } }, 'proj') };

@@ -117,7 +117,7 @@ export async function createStore() {
       const bs = store.state.model.grades[courseId] || { categories: [], items: [], values: {} };
       const ug = user().grades[courseId] || {};
       const scheme = ug.scheme ? mergeScheme(ug.scheme, bs) : importScheme(bs);
-      return { scheme, scores: buildScores(scheme, bs.values, ug.entries || {}), entries: ug.entries || {}, target: ug.target ?? 93, mode: ug.mode || 'me', curve: cleanCurve(ug.curve), hasData: scheme.categories.length > 0, bs };
+      return { scheme, scores: buildScores(scheme, bs.values, ug.entries || {}), entries: ug.entries || {}, target: ug.target ?? 'A', mode: ug.mode || 'me', curve: cleanCurve(ug.curve), hasData: scheme.categories.length > 0, bs };
     },
     async setEntry(courseId, itemId, kind, value, bsNow = null) {
       const g = user().grades[courseId] = user().grades[courseId] || {};

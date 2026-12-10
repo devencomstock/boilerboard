@@ -11,6 +11,7 @@
   body.rail { margin-right: 48px; }
   html:has(body[data-bb-style="light"]), body[data-bb-style="light"] { background: #F6F4EF; }
   body[data-bb-style="light"] #nav { background: #fff; border-color: #E3DED3; color: #6A655B; }
+  body[data-bb-style="light"] #nav b { color: #1C1A16; }
   html:has(body[data-bb-style="minimal"]), body[data-bb-style="minimal"] { background: #101011; }
   body[data-bb-style="minimal"] #nav { background: #101011; border-color: #242427; }
   body.shot { margin-right: 380px; }
@@ -35,7 +36,7 @@
   import { applyTheme } from '../extension/src/ui/themes.js';
 
   const q = new URLSearchParams(location.search);
-  await saveSection('settings', { ...defaultUser().settings, demo: true, theme: q.get('theme') || 'gold', style: q.get('style') || 'dark', tourDone: q.get('tour') !== '1' });
+  await saveSection('settings', { ...defaultUser().settings, demo: true, theme: q.get('theme') || 'gold', style: q.get('style') || 'dark', tourDone: q.get('tour') !== '1', gradesTourDone: q.get('tour') !== '1' });
   const store = await createStore();
   const hosts = ['home', 'side', 'tools'].map((id) => document.getElementById(id));
   const theme = () => { hosts.forEach((el) => applyTheme(el, store.state.user.settings.theme, store.state.user.settings.style)); document.body.dataset.bbStyle = store.state.user.settings.style || 'dark'; };

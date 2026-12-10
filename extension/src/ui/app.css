@@ -319,7 +319,7 @@
 .bb .tgt { font-size: 12px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border2); color: var(--muted); transition: color .15s, border-color .15s, background .15s; }
 .bb .tgt:hover { color: var(--text); }
 .bb .tgt.on { border-color: var(--accent-hi); color: var(--text); background: rgba(var(--accent-rgb), .12); }
-.tgt-custom { width: 58px; padding: 4px 6px; font-size: 12px; text-align: right; }
+.tgt-custom { width: 66px; padding: 4px 6px; font-size: 12px; text-align: right; }
 .need { font-size: 13px; margin-top: 8px; color: var(--muted); }
 .need b { color: var(--text); }
 .need .bad { color: var(--danger); font-weight: 600; }
@@ -354,7 +354,11 @@
 .item input[readonly] { cursor: default; opacity: .85; }
 .item input.edit { cursor: text; box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .25); }
 .item input:focus { border-color: var(--accent-hi); }
-.item.ec label::after { content: " +EC"; color: var(--ok); }
+/* extra credit: the name turns green (no extra text); in Edit scheme the ticked EC box turns green */
+.item.ec label.view-only, .cat.ec .cat-top .name.view-only { color: var(--ec, #4CC38A); }
+.cat.ec .cat-top input.name { color: var(--ec, #4CC38A); }
+.bb .ec-tick:has(input:checked) { color: var(--ec, #4CC38A); font-weight: 600; }
+.item input.over { border-color: var(--danger) !important; box-shadow: 0 0 0 1px var(--danger) inset; }
 .bb .item .rm { position: absolute; top: -4px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface3); color: var(--muted); display: none; place-items: center; border: 1px solid var(--border2); }
 .editing .item .rm { display: grid; }
 .bb .item .rm:hover { color: var(--danger); border-color: var(--danger); }
@@ -439,7 +443,7 @@
   --bg: #F6F4EF; --surface: #FFFFFF; --surface2: #F2EFE8; --surface3: #E8E3D9;
   --border: #E3DED3; --border2: #D2CBBD;
   --text: #1C1A16; --muted: #6A655B; --dim: #948E83;
-  --danger: #C23B26; --ok: #23915C; --gs: #23806F; --bs: #A86A12; --man: #6650C2;
+  --danger: #C23B26; --ok: #23915C; --ec: #23915C; --gs: #23806F; --bs: #A86A12; --man: #6650C2;
   --lift: 0 1px 2px rgba(28, 26, 22, .05), 0 4px 14px rgba(28, 26, 22, .05);
   color-scheme: light;
 }
